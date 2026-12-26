@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { Settings } from '../types';
+import type { MusicTrackMeta, Settings } from '../types';
 import { getNotificationPermission, requestNotificationPermission } from '../lib/notifications';
 import { playCompletionSound, unlockAudio } from '../lib/sound';
+import { formatBytes } from '../lib/music';
+import { TrashIcon } from './Icons';
 
 interface SettingsModalProps {
   settings: Settings;
+  tracks: MusicTrackMeta[];
+  onAddMusic: (files: FileList | File[]) => Promise<void>;
+  onRemoveMusic: (id: string) => Promise<void>;
   onSave: (next: Settings) => void;
   onClose: () => void;
 }
@@ -15,9 +20,29 @@ function clampInt(value: string, min: number, max: number, fallback: number): nu
   return Math.min(max, Math.max(min, parsed));
 }
 
-export function SettingsModal({ settings, onSave, onClose }: SettingsModalProps) {
+export function SettingsModal({
+  settings,
+  tracks,
+  onAddMusic,
+  onRemoveMusic,
+  onSave,
+  onClose,
+}: SettingsModalProps) {
   const [draft, setDraft] = useState<Settings>(settings);
   const [permission, setPermission] = useState(() => getNotificationPermission());
+  const [addingMusic, setAddingMusic] = useState(false);
+
+  const handleMusicPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setAddingMusic(true);
+    try {
+      await onAddMusic(files);
+    } finally {
+      setAddingMusic(false);
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -185,6 +210,64 @@ export function SettingsModal({ settings, onSave, onClose }: SettingsModalProps)
                 {draft.notificationsEnabled ? 'On' : 'Off'}
               </button>
             </div>
+
+            <div className="toggle-row">
+              <div className="toggle-label">
+                <span>Focus music</span>
+                <small>Stored locally in IndexedDB (never uploaded or committed)</small>
+              </div>
+              <label className="btn btn-sm" style={{ cursor: addingMusic ? 'wait' : 'pointer' }}>
+                {addingMusic ? 'Adding…' : 'Add music'}
+                <input
+                  type="file"
+                  accept="audio/mpeg,.mp3,audio/*"
+                  multiple
+                  disabled={addingMusic}
+                  onChange={handleMusicPick}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
+            <div className="toggle-row">
+              <div className="toggle-label">
+                <span>Music loop mode</span>
+                <small>Loop current track or entire playlist</small>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    musicLoopMode: prev.musicLoopMode === 'one' ? 'playlist' : 'one',
+                  }))
+                }
+              >
+                {draft.musicLoopMode === 'one' ? 'One track' : 'Playlist'}
+              </button>
+            </div>
+
+            {tracks.length > 0 && (
+              <ul className="track-list" aria-label="Saved focus music tracks">
+                {tracks.map((track) => (
+                  <li key={track.id} className="track-item">
+                    <span className="track-item-name" title={track.name}>
+                      {track.name}
+                    </span>
+                    <span className="track-item-size">{formatBytes(track.size)}</span>
+                    <button
+                      type="button"
+                      className="music-icon-btn"
+                      aria-label={`Remove ${track.name}`}
+                      onClick={() => void onRemoveMusic(track.id)}
+                    >
+                      <TrashIcon />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="modal-footer">

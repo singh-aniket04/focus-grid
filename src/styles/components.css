@@ -336,6 +336,154 @@
   flex-wrap: wrap;
 }
 
+/* Music bar under timer */
+.music-bar {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  min-height: 34px;
+}
+
+.music-track {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.music-track svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.track-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  text-align: left;
+}
+
+.music-add-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.music-add-link:hover {
+  color: var(--accent);
+}
+
+.music-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.music-icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.music-icon-btn:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  color: var(--text);
+}
+
+.music-icon-btn.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.music-volume {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+}
+
+.volume-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.volume-slider {
+  width: 66px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.btn-resume-music {
+  min-width: 0;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+}
+
+.track-list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.track-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.track-item:hover {
+  background: var(--surface);
+}
+
+.track-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-item-size {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
 .status-banner {
   position: absolute;
   top: clamp(8px, 1.3dvh, 14px);

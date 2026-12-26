@@ -21,6 +21,8 @@ export function createBackupPayload(
       longBreakInterval: settings.longBreakInterval,
       soundEnabled: settings.soundEnabled,
       notificationsEnabled: settings.notificationsEnabled,
+      musicVolume: settings.musicVolume,
+      musicLoopMode: settings.musicLoopMode,
     },
     sessions: sessions
       .filter((s) => s.mode === 'focus')
@@ -91,6 +93,19 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
     if (typeof s.notificationsEnabled !== 'boolean') {
       errors.push('settings.notificationsEnabled must be a boolean.');
     }
+    if (
+      s.musicVolume !== undefined &&
+      (typeof s.musicVolume !== 'number' || !Number.isFinite(s.musicVolume) || s.musicVolume < 0 || s.musicVolume > 1)
+    ) {
+      errors.push('settings.musicVolume must be a number between 0 and 1.');
+    }
+    if (
+      s.musicLoopMode !== undefined &&
+      s.musicLoopMode !== 'playlist' &&
+      s.musicLoopMode !== 'one'
+    ) {
+      errors.push('settings.musicLoopMode must be "playlist" or "one".');
+    }
     if (errors.length === 0) {
       settings = {
         focusMinutes: s.focusMinutes as number,
@@ -99,6 +114,8 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
         longBreakInterval: s.longBreakInterval as number,
         soundEnabled: s.soundEnabled as boolean,
         notificationsEnabled: s.notificationsEnabled as boolean,
+        musicVolume: (s.musicVolume as number | undefined) ?? 0.5,
+        musicLoopMode: (s.musicLoopMode as 'playlist' | 'one' | undefined) ?? 'playlist',
       };
     }
   }

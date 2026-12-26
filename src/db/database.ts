@@ -3,6 +3,8 @@ import type {
   CompletedSessionInfo,
   FocusGridBackup,
   FocusSession,
+  MusicTrack,
+  MusicTrackMeta,
   Settings,
   StoredSettings,
   StoredTimerState,
@@ -11,11 +13,13 @@ import type {
 import { DEFAULT_SETTINGS, createInitialTimerState } from '../lib/timer';
 import { toLocalDateKey } from '../lib/dates';
 import { summarizeMerge } from '../lib/backup';
+import { stripAudioExtension } from '../lib/music';
 
 class FocusGridDatabase extends Dexie {
   sessions!: Table<FocusSession, string>;
   settings!: Table<StoredSettings, 'default'>;
   timerState!: Table<StoredTimerState, 'active'>;
+  musicTracks!: Table<MusicTrack, string>;
 
   constructor() {
     super('focus-grid-db');
@@ -23,6 +27,12 @@ class FocusGridDatabase extends Dexie {
       sessions: 'id, localDate, completedAt, mode',
       settings: 'id',
       timerState: 'id',
+    });
+    this.version(2).stores({
+      sessions: 'id, localDate, completedAt, mode',
+      settings: 'id',
+      timerState: 'id',
+      musicTracks: 'id, addedAt, name',
     });
   }
 }
@@ -116,7 +126,7 @@ export async function importBackupMerge(
 
 /**
  * Replaces all local sessions and settings with the validated backup inside one transaction.
- * Only invoke after explicit user confirmation.
+ * Keeps music tracks untouched. Only invoke after explicit user confirmation.
  */
 export async function importBackupReplace(
   backup: FocusGridBackup
@@ -126,7 +136,50 @@ export async function importBackupReplace(
     if (backup.sessions.length > 0) {
       await db.sessions.bulkPut(backup.sessions);
     }
-    await db.settings.put({ id: 'default', ...backup.settings });
-    return { sessions: backup.sessions, settings: backup.settings };
+    const mergedSettings: Settings = { ...DEFAULT_SETTINGS, ...backup.settings };
+    await db.settings.put({ id: 'default', ...mergedSettings });
+    return { sessions: backup.sessions, settings: mergedSettings };
   });
+}
+
+export async function listMusicTracks(): Promise<MusicTrackMeta[]> {
+  const rows = await db.musicTracks.orderBy('addedAt').toArray();
+  return rows.map(({ id, name, mimeType, size, addedAt }) => ({
+    id,
+    name,
+    mimeType,
+    size,
+    addedAt,
+  }));
+}
+
+export async function getMusicTrack(id: string): Promise<MusicTrack | undefined> {
+  return db.musicTracks.get(id);
+}
+
+export async function addMusicFiles(files: FileList | File[]): Promise<MusicTrackMeta[]> {
+  const list = Array.from(files);
+  const now = Date.now();
+  const records: MusicTrack[] = list.map((file, idx) => ({
+    id: generateSessionId(),
+    name: stripAudioExtension(file.name),
+    mimeType: file.type || 'audio/mpeg',
+    size: file.size,
+    addedAt: now + idx,
+    blob: file,
+  }));
+  if (records.length > 0) {
+    await db.musicTracks.bulkPut(records);
+  }
+  return records.map(({ id, name, mimeType, size, addedAt }) => ({
+    id,
+    name,
+    mimeType,
+    size,
+    addedAt,
+  }));
+}
+
+export async function removeMusicTrack(id: string): Promise<void> {
+  await db.musicTracks.delete(id);
 }

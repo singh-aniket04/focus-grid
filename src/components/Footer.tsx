@@ -11,6 +11,9 @@ export function Footer() {
         <span>
           <kbd className="kbd">S</kbd> Skip
         </span>
+        <span>
+          <kbd className="kbd">M</kbd> Music
+        </span>
       </div>
       <span className="footer-note">Private · Stored locally on this device</span>
     </footer>

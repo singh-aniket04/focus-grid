@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TimerMode, TimerState } from '../types';
 import { formatRemaining, getModeLabel } from '../lib/timer';
 import { PauseIcon, PlayIcon, ResetIcon, SkipIcon } from './Icons';
@@ -8,6 +9,7 @@ interface TimerCardProps {
   longBreakInterval: number;
   notice: string | null;
   labelSuggestions: string[];
+  musicBar?: ReactNode;
   onToggleStartPause: () => void;
   onReset: () => void;
   onSkip: () => void;
@@ -27,6 +29,7 @@ export function TimerCard({
   longBreakInterval,
   notice,
   labelSuggestions,
+  musicBar,
   onToggleStartPause,
   onReset,
   onSkip,
@@ -161,6 +164,8 @@ export function TimerCard({
           {notice}
         </div>
       )}
+
+      {musicBar}
     </section>
   );
 }

@@ -7,6 +7,8 @@ export const DEFAULT_SETTINGS: Settings = {
   longBreakInterval: 4,
   soundEnabled: true,
   notificationsEnabled: false,
+  musicVolume: 0.5,
+  musicLoopMode: 'playlist',
 };
 
 export function getModeLabel(mode: TimerMode): string {

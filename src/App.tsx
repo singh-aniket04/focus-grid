@@ -27,8 +27,10 @@ import {
   saveTimerState,
 } from './db/database';
 import { useTimer } from './hooks/useTimer';
+import { useMusic } from './hooks/useMusic';
 import { Header } from './components/Header';
 import { TimerCard } from './components/TimerCard';
+import { MusicBar } from './components/MusicBar';
 import { StatsRow } from './components/StatsRow';
 import { Heatmap } from './components/Heatmap';
 import { SettingsModal } from './components/SettingsModal';
@@ -119,6 +121,31 @@ function FocusGridWorkspace({
     void saveSettings(next);
   }, []);
 
+  const handleVolumeChange = useCallback((musicVolume: number) => {
+    setSettings((prev) => {
+      const next = { ...prev, musicVolume };
+      void saveSettings(next);
+      return next;
+    });
+  }, []);
+
+  const handleLoopModeChange = useCallback((musicLoopMode: Settings['musicLoopMode']) => {
+    setSettings((prev) => {
+      const next = { ...prev, musicLoopMode };
+      void saveSettings(next);
+      return next;
+    });
+  }, []);
+
+  const music = useMusic({
+    timerMode: timer.state.mode,
+    timerStatus: timer.state.status,
+    volume: settings.musicVolume,
+    loopMode: settings.musicLoopMode,
+    onVolumeChange: handleVolumeChange,
+    onLoopModeChange: handleLoopModeChange,
+  });
+
   const handleExport = useCallback(() => {
     const payload = createBackupPayload(settings, sessions);
     const json = JSON.stringify(payload, null, 2);
@@ -193,6 +220,22 @@ function FocusGridWorkspace({
             longBreakInterval={settings.longBreakInterval}
             notice={timer.notice}
             labelSuggestions={labelSuggestions}
+            musicBar={
+              <MusicBar
+                currentTrack={music.currentTrack}
+                trackCount={music.tracks.length}
+                isPlaying={music.isPlaying}
+                autoplayBlocked={music.autoplayBlocked}
+                volume={music.volume}
+                loopMode={music.loopMode}
+                onTogglePlay={music.togglePlayPause}
+                onNext={music.nextTrack}
+                onVolumeChange={music.setVolume}
+                onToggleLoop={music.toggleLoopMode}
+                onResumeBlocked={music.resumeAfterBlock}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            }
             onToggleStartPause={timer.toggleStartPause}
             onReset={timer.reset}
             onSkip={timer.skip}
@@ -226,6 +269,9 @@ function FocusGridWorkspace({
       {settingsOpen && (
         <SettingsModal
           settings={settings}
+          tracks={music.tracks}
+          onAddMusic={music.addFiles}
+          onRemoveMusic={music.removeTrack}
           onSave={handleSaveSettings}
           onClose={() => setSettingsOpen(false)}
         />

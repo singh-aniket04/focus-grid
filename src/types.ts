@@ -2,6 +2,8 @@ export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
 
 export type TimerStatus = 'idle' | 'running' | 'paused';
 
+export type MusicLoopMode = 'playlist' | 'one';
+
 export interface Settings {
   focusMinutes: number;
   shortBreakMinutes: number;
@@ -9,7 +11,20 @@ export interface Settings {
   longBreakInterval: number;
   soundEnabled: boolean;
   notificationsEnabled: boolean;
+  musicVolume: number;
+  musicLoopMode: MusicLoopMode;
 }
+
+export interface MusicTrack {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  addedAt: number;
+  blob: Blob;
+}
+
+export type MusicTrackMeta = Omit<MusicTrack, 'blob'>;
 
 export interface TimerState {
   mode: TimerMode;
