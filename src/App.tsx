@@ -73,17 +73,23 @@ function FocusGridWorkspace({
   }, [toast]);
 
   // "Offline Ready" badge shows only when an active service worker controls this page
+  // or Workbox confirms all assets are precached for offline use.
   const [offlineReady, setOfflineReady] = useState(
     () => typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
   );
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+    const onOfflineReady = () => setOfflineReady(true);
+    window.addEventListener('focus-grid:offline-ready', onOfflineReady);
+
+    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
     const onControllerChange = () => {
-      setOfflineReady(Boolean(navigator.serviceWorker.controller));
+      setOfflineReady(Boolean(sw?.controller));
     };
-    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    sw?.addEventListener('controllerchange', onControllerChange);
+
     return () => {
-      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      window.removeEventListener('focus-grid:offline-ready', onOfflineReady);
+      sw?.removeEventListener('controllerchange', onControllerChange);
     };
   }, []);
 
