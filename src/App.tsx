@@ -24,6 +24,13 @@ import {
 } from './lib/stats';
 import { createBackupPayload } from './lib/backup';
 import {
+  applyAccentPalette,
+  buildAccentPalette,
+  extractAccentFromBlob,
+  extractAccentFromTheme,
+  getWallpaperAccentKey,
+} from './lib/accent';
+import {
   importBackupMerge,
   importBackupReplace,
   loadAppData,
@@ -96,6 +103,52 @@ function FocusGridWorkspace({
       URL.revokeObjectURL(url);
     };
   }, [settings.theme, wallpaper]);
+
+  // Apply or extract wallpaper-matched accent color once per wallpaper change
+  useEffect(() => {
+    if (!settings.matchWallpaperAccent) {
+      applyAccentPalette(null);
+      return;
+    }
+
+    const currentKey = getWallpaperAccentKey(settings.theme, wallpaper);
+    if (settings.matchedAccentKey === currentKey && settings.matchedAccentHex) {
+      applyAccentPalette(buildAccentPalette(settings.matchedAccentHex));
+      return;
+    }
+
+    let cancelled = false;
+    const extract =
+      settings.theme === 'custom' && wallpaper
+        ? extractAccentFromBlob(wallpaper.blob)
+        : extractAccentFromTheme(settings.theme);
+
+    void extract.then((hex) => {
+      if (cancelled) return;
+      applyAccentPalette(buildAccentPalette(hex));
+      setSettings((prev) => {
+        if (!prev.matchWallpaperAccent) return prev;
+        if (prev.matchedAccentKey === currentKey && prev.matchedAccentHex === hex) return prev;
+        const next: Settings = {
+          ...prev,
+          matchedAccentHex: hex,
+          matchedAccentKey: currentKey,
+        };
+        void saveSettings(next);
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    settings.matchWallpaperAccent,
+    settings.theme,
+    settings.matchedAccentKey,
+    settings.matchedAccentHex,
+    wallpaper,
+  ]);
 
   // Keep local date fresh if the app stays open past midnight
   useEffect(() => {

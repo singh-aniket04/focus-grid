@@ -544,6 +544,39 @@ export function SettingsModal({
 
                 <div className="toggle-row">
                   <div className="toggle-label">
+                    <span>Match accent to wallpaper</span>
+                    <small>
+                      {draft.matchWallpaperAccent
+                        ? 'Adapts buttons, rings, chart, and heatmap to wallpaper'
+                        : 'Uses original green accent'}
+                    </small>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    {draft.matchWallpaperAccent && settings.matchedAccentHex && (
+                      <span
+                        className="accent-dot-preview"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-pressed={draft.matchWallpaperAccent}
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          matchWallpaperAccent: !prev.matchWallpaperAccent,
+                        }))
+                      }
+                    >
+                      {draft.matchWallpaperAccent ? 'On' : 'Off'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="toggle-row">
+                  <div className="toggle-label">
                     <span>Widget: Today&apos;s goal ring</span>
                   </div>
                   <button

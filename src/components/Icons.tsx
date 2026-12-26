@@ -1,10 +1,10 @@
 export function LogoIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="#006d32" />
-      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="#26a641" />
-      <rect x="2" y="13" width="9" height="9" rx="2.5" fill="#0e4429" />
-      <rect x="13" y="13" width="9" height="9" rx="2.5" fill="#39d353" />
+      <rect x="2" y="2" width="9" height="9" rx="2.5" style={{ fill: 'var(--green-2)' }} />
+      <rect x="13" y="2" width="9" height="9" rx="2.5" style={{ fill: 'var(--green-3)' }} />
+      <rect x="2" y="13" width="9" height="9" rx="2.5" style={{ fill: 'var(--green-1)' }} />
+      <rect x="13" y="13" width="9" height="9" rx="2.5" style={{ fill: 'var(--green-4)' }} />
     </svg>
   );
 }
@@ -115,7 +115,7 @@ export function CheckSquareIcon() {
 export function OfflineDotIcon() {
   return (
     <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
-      <circle cx="4" cy="4" r="4" fill="#39d353" />
+      <circle cx="4" cy="4" r="4" style={{ fill: 'var(--accent)' }} />
     </svg>
   );
 }

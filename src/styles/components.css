@@ -128,7 +128,7 @@
   font-weight: 500;
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid rgba(57, 211, 83, 0.28);
+  border: 1px solid var(--accent-border);
 }
 
 .header-actions {
@@ -174,13 +174,13 @@
 .btn-primary {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
-  color: #ffffff;
+  color: var(--accent-fg);
   font-weight: 600;
   min-width: 120px;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2ea043;
+  background: var(--accent-hover);
   border-color: var(--accent);
 }
 
@@ -541,7 +541,7 @@
   font-size: 0.76rem;
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid rgba(57, 211, 83, 0.25);
+  border: 1px solid var(--accent-border);
   padding: 5px 10px;
   border-radius: var(--radius-pill);
   text-align: center;
@@ -558,8 +558,8 @@
   z-index: 55;
   font-size: 0.84rem;
   color: var(--accent);
-  background: #1a261d;
-  border: 1px solid rgba(57, 211, 83, 0.35);
+  background: var(--surface-elevated);
+  border: 1px solid var(--accent-border);
   padding: 8px 16px;
   border-radius: var(--radius-pill);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -1228,6 +1228,14 @@ button.heatmap-cell:focus-visible:not(.out-of-range) {
 
 .preview-spring-autumn-river .theme-swatch {
   background: linear-gradient(120deg, #1f6b4e 0%, #1a2422 50%, #9c5227 100%);
+}
+
+.accent-dot-preview {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
 }
 
 .quotes-manager {

@@ -40,6 +40,9 @@ export function createBackupPayload(
       theme: settings.theme,
       wallpaperDim: settings.wallpaperDim,
       wallpaperBlur: settings.wallpaperBlur,
+      matchWallpaperAccent: settings.matchWallpaperAccent,
+      matchedAccentHex: settings.matchedAccentHex,
+      matchedAccentKey: settings.matchedAccentKey,
       showWidgetQuote: settings.showWidgetQuote,
       showWidgetGoal: settings.showWidgetGoal,
       showWidgetChart: settings.showWidgetChart,
@@ -162,6 +165,23 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
     ) {
       errors.push('settings.wallpaperBlur must be between 0 and 30.');
     }
+    if (s.matchWallpaperAccent !== undefined && typeof s.matchWallpaperAccent !== 'boolean') {
+      errors.push('settings.matchWallpaperAccent must be a boolean.');
+    }
+    if (
+      s.matchedAccentHex !== undefined &&
+      s.matchedAccentHex !== null &&
+      (typeof s.matchedAccentHex !== 'string' || !/^#[0-9a-f]{6}$/i.test(s.matchedAccentHex))
+    ) {
+      errors.push('settings.matchedAccentHex must be a #rrggbb hex color or null.');
+    }
+    if (
+      s.matchedAccentKey !== undefined &&
+      s.matchedAccentKey !== null &&
+      typeof s.matchedAccentKey !== 'string'
+    ) {
+      errors.push('settings.matchedAccentKey must be a string or null.');
+    }
     if (s.showWidgetQuote !== undefined && typeof s.showWidgetQuote !== 'boolean') {
       errors.push('settings.showWidgetQuote must be a boolean.');
     }
@@ -202,6 +222,9 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
         theme: (s.theme as BackgroundTheme | undefined) ?? 'dark',
         wallpaperDim: (s.wallpaperDim as number | undefined) ?? 0.55,
         wallpaperBlur: (s.wallpaperBlur as number | undefined) ?? 4,
+        matchWallpaperAccent: (s.matchWallpaperAccent as boolean | undefined) ?? false,
+        matchedAccentHex: (s.matchedAccentHex as string | null | undefined) ?? null,
+        matchedAccentKey: (s.matchedAccentKey as string | null | undefined) ?? null,
         showWidgetQuote: (s.showWidgetQuote as boolean | undefined) ?? true,
         showWidgetGoal: (s.showWidgetGoal as boolean | undefined) ?? true,
         showWidgetChart: (s.showWidgetChart as boolean | undefined) ?? true,

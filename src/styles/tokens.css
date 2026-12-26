@@ -25,7 +25,10 @@
 
   --accent: #39d353;
   --accent-strong: #26a641;
+  --accent-hover: #2ea043;
   --accent-soft: rgba(57, 211, 83, 0.14);
+  --accent-border: rgba(57, 211, 83, 0.28);
+  --accent-fg: #ffffff;
   --danger: #e5534b;
   --danger-soft: rgba(229, 83, 75, 0.14);
 

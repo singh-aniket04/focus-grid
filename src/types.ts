@@ -37,6 +37,9 @@ export interface Settings {
   theme: BackgroundTheme;
   wallpaperDim: number;
   wallpaperBlur: number;
+  matchWallpaperAccent: boolean;
+  matchedAccentHex: string | null;
+  matchedAccentKey: string | null;
   showWidgetQuote: boolean;
   showWidgetGoal: boolean;
   showWidgetChart: boolean;
