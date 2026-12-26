@@ -1,4 +1,6 @@
-export function Footer() {
+import { memo } from 'react';
+
+export const Footer = memo(function Footer() {
   return (
     <footer className="footer">
       <div className="footer-shortcuts">
@@ -18,4 +20,4 @@ export function Footer() {
       <span className="footer-note">Private · Stored locally on this device</span>
     </footer>
   );
-}
+});

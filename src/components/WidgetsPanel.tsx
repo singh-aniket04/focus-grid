@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { Last7DayBar } from '../lib/stats';
 import { formatDurationCompact } from '../lib/dates';
 import type { Quote } from '../types';
@@ -23,7 +23,7 @@ const GOAL_RING_STROKE = 7;
 const GOAL_RING_RADIUS = (GOAL_RING_SIZE - GOAL_RING_STROKE) / 2;
 const GOAL_RING_CIRCUMFERENCE = 2 * Math.PI * GOAL_RING_RADIUS;
 
-export function WidgetsPanel({
+export const WidgetsPanel = memo(function WidgetsPanel({
   quotes,
   quoteSeed,
   todaySessions,
@@ -193,4 +193,4 @@ export function WidgetsPanel({
       {showQuote && renderQuote()}
     </section>
   );
-}
+});

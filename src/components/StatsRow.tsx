@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { formatDurationCompact } from '../lib/dates';
 import { CheckSquareIcon, ClockIcon, FlameIcon, TrophyIcon } from './Icons';
 
@@ -8,7 +9,7 @@ interface StatsRowProps {
   totalSessions: number;
 }
 
-export function StatsRow({
+export const StatsRow = memo(function StatsRow({
   currentStreak,
   bestStreak,
   thisWeekMinutes,
@@ -55,4 +56,4 @@ export function StatsRow({
       </div>
     </section>
   );
-}
+});

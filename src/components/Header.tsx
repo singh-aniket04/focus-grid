@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { DownloadIcon, LogoIcon, OfflineDotIcon, SettingsIcon, UploadIcon } from './Icons';
 
 interface HeaderProps {
@@ -7,7 +8,12 @@ interface HeaderProps {
   onOpenSettings: () => void;
 }
 
-export function Header({ offlineReady, onExport, onOpenImport, onOpenSettings }: HeaderProps) {
+export const Header = memo(function Header({
+  offlineReady,
+  onExport,
+  onOpenImport,
+  onOpenSettings,
+}: HeaderProps) {
   return (
     <header className="header">
       <div className="brand">
@@ -36,4 +42,4 @@ export function Header({ offlineReady, onExport, onOpenImport, onOpenSettings }:
       </div>
     </header>
   );
-}
+});

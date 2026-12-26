@@ -159,7 +159,11 @@
   color: var(--text);
   font-size: 0.86rem;
   font-weight: 500;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: transform 100ms ease, opacity 120ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:hover:not(:disabled) {
@@ -258,7 +262,7 @@
   border-radius: var(--radius-pill);
   font-size: 0.84rem;
   font-weight: 500;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: transform 100ms ease, opacity 120ms ease;
 }
 
 .mode-tab:hover {
@@ -297,7 +301,6 @@
   fill: none;
   stroke: var(--accent);
   stroke-linecap: round;
-  transition: stroke-dashoffset 220ms linear;
 }
 
 .ring-progress.is-break {
@@ -452,7 +455,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: transform 100ms ease, opacity 120ms ease;
 }
 
 .music-icon-btn:hover:not(:disabled) {
@@ -921,7 +924,7 @@ button.heatmap-cell:focus-visible:not(.out-of-range) {
   border-radius: 6px;
   font-size: 0.84rem;
   font-weight: 500;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: transform 100ms ease, opacity 120ms ease;
 }
 
 .settings-tab:hover {

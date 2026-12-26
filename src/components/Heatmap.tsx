@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { HeatmapCell, HeatmapData, HeatmapRange } from '../types';
 import { formatDurationCompact, formatTooltipDate } from '../lib/dates';
 
@@ -18,7 +18,12 @@ interface TooltipState {
 const WEEKDAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 
-export function Heatmap({ data, range, availableYears, onRangeChange }: HeatmapProps) {
+export const Heatmap = memo(function Heatmap({
+  data,
+  range,
+  availableYears,
+  onRangeChange,
+}: HeatmapProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   const rangeTitle =
@@ -176,4 +181,4 @@ export function Heatmap({ data, range, availableYears, onRangeChange }: HeatmapP
       )}
     </section>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { BackgroundTheme } from '../types';
 
 interface BackgroundLayerProps {
@@ -7,7 +8,12 @@ interface BackgroundLayerProps {
   blur: number;
 }
 
-export function BackgroundLayer({ theme, wallpaperUrl, dim, blur }: BackgroundLayerProps) {
+export const BackgroundLayer = memo(function BackgroundLayer({
+  theme,
+  wallpaperUrl,
+  dim,
+  blur,
+}: BackgroundLayerProps) {
   const showCustom = theme === 'custom' && wallpaperUrl !== null;
 
   return (
@@ -140,4 +146,4 @@ export function BackgroundLayer({ theme, wallpaperUrl, dim, blur }: BackgroundLa
       )}
     </div>
   );
-}
+});

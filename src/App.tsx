@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CompletedSessionInfo,
   FocusGridBackup,
@@ -6,7 +6,9 @@ import type {
   HeatmapRange,
   Quote,
   Settings,
+  TimerMode,
   TimerState,
+  TimerStatus,
   WallpaperRecord,
 } from './types';
 import { DEFAULT_SETTINGS, completeTimer, isExpired } from './lib/timer';
@@ -32,18 +34,21 @@ import {
   saveTimerState,
   saveWallpaperFile,
 } from './db/database';
-import { useTimer } from './hooks/useTimer';
 import { useMusic } from './hooks/useMusic';
 import { Header } from './components/Header';
-import { TimerCard } from './components/TimerCard';
-import { MusicBar } from './components/MusicBar';
+import { TimerSection } from './components/TimerSection';
 import { StatsRow } from './components/StatsRow';
 import { Heatmap } from './components/Heatmap';
 import { WidgetsPanel } from './components/WidgetsPanel';
 import { BackgroundLayer } from './components/BackgroundLayer';
-import { SettingsModal } from './components/SettingsModal';
-import { BackupModal } from './components/BackupModal';
 import { Footer } from './components/Footer';
+
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const BackupModal = lazy(() =>
+  import('./components/BackupModal').then((m) => ({ default: m.BackupModal }))
+);
 
 interface AppProps {
   initialSettings: Settings;
@@ -74,9 +79,14 @@ function FocusGridWorkspace({
   const [toast, setToast] = useState<string | null>(startupNotice);
   const [todayKey, setTodayKey] = useState(() => toLocalDateKey());
 
-  // Manage custom wallpaper object URL and always revoke previous URLs cleanly
+  const [playbackSignal, setPlaybackSignal] = useState<{ mode: TimerMode; status: TimerStatus }>({
+    mode: initialTimerState.mode,
+    status: initialTimerState.status,
+  });
+
+  // Manage custom wallpaper object URL; release it immediately when switching away from custom theme
   useEffect(() => {
-    if (!wallpaper) {
+    if (settings.theme !== 'custom' || !wallpaper) {
       setWallpaperUrl(null);
       return;
     }
@@ -85,7 +95,7 @@ function FocusGridWorkspace({
     return () => {
       URL.revokeObjectURL(url);
     };
-  }, [wallpaper]);
+  }, [settings.theme, wallpaper]);
 
   // Keep local date fresh if the app stays open past midnight
   useEffect(() => {
@@ -139,12 +149,16 @@ function FocusGridWorkspace({
     void saveTimerState(next);
   }, []);
 
-  const timer = useTimer({
-    settings,
-    initialState: initialTimerState,
-    onSessionComplete: handleSessionComplete,
-    onTimerStateChange: handleTimerStateChange,
-  });
+  const handlePlaybackSignal = useCallback((mode: TimerMode, status: TimerStatus) => {
+    setPlaybackSignal((prev) =>
+      prev.mode === mode && prev.status === status ? prev : { mode, status }
+    );
+  }, []);
+
+  const handleOpenSettings = useCallback(() => setSettingsOpen(true), []);
+  const handleCloseSettings = useCallback(() => setSettingsOpen(false), []);
+  const handleOpenImport = useCallback(() => setImportOpen(true), []);
+  const handleCloseImport = useCallback(() => setImportOpen(false), []);
 
   const handleSaveSettings = useCallback((next: Settings) => {
     setSettings(next);
@@ -168,8 +182,8 @@ function FocusGridWorkspace({
   }, []);
 
   const music = useMusic({
-    timerMode: timer.state.mode,
-    timerStatus: timer.state.status,
+    timerMode: playbackSignal.mode,
+    timerStatus: playbackSignal.status,
     volume: settings.musicVolume,
     loopMode: settings.musicLoopMode,
     onVolumeChange: handleVolumeChange,
@@ -265,8 +279,8 @@ function FocusGridWorkspace({
         <Header
           offlineReady={offlineReady}
           onExport={handleExport}
-          onOpenImport={() => setImportOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenImport={handleOpenImport}
+          onOpenSettings={handleOpenSettings}
         />
 
         {toast && (
@@ -277,33 +291,25 @@ function FocusGridWorkspace({
 
         <main className="main-grid">
           <div className="top-row">
-            <TimerCard
-              state={timer.state}
-              remainingMs={timer.remainingMs}
-              longBreakInterval={settings.longBreakInterval}
-              notice={timer.notice}
+            <TimerSection
+              settings={settings}
+              initialTimerState={initialTimerState}
               labelSuggestions={labelSuggestions}
-              musicBar={
-                <MusicBar
-                  currentTrack={music.currentTrack}
-                  trackCount={music.tracks.length}
-                  isPlaying={music.isPlaying}
-                  autoplayBlocked={music.autoplayBlocked}
-                  volume={music.volume}
-                  loopMode={music.loopMode}
-                  onTogglePlay={music.togglePlayPause}
-                  onNext={music.nextTrack}
-                  onVolumeChange={music.setVolume}
-                  onToggleLoop={music.toggleLoopMode}
-                  onResumeBlocked={music.resumeAfterBlock}
-                  onOpenSettings={() => setSettingsOpen(true)}
-                />
-              }
-              onToggleStartPause={timer.toggleStartPause}
-              onReset={timer.reset}
-              onSkip={timer.skip}
-              onSwitchMode={timer.switchMode}
-              onLabelChange={timer.updateLabel}
+              currentTrack={music.currentTrack}
+              trackCount={music.tracks.length}
+              isPlaying={music.isPlaying}
+              autoplayBlocked={music.autoplayBlocked}
+              musicVolume={music.volume}
+              musicLoopMode={music.loopMode}
+              onSessionComplete={handleSessionComplete}
+              onTimerStateChange={handleTimerStateChange}
+              onPlaybackSignal={handlePlaybackSignal}
+              onToggleMusic={music.togglePlayPause}
+              onNextTrack={music.nextTrack}
+              onMusicVolumeChange={music.setVolume}
+              onToggleLoop={music.toggleLoopMode}
+              onResumeBlocked={music.resumeAfterBlock}
+              onOpenSettings={handleOpenSettings}
             />
 
             <div className="right-column">
@@ -338,28 +344,32 @@ function FocusGridWorkspace({
         <Footer />
 
         {settingsOpen && (
-          <SettingsModal
-            settings={settings}
-            tracks={music.tracks}
-            quotes={quotes}
-            wallpaperName={wallpaper?.name ?? null}
-            onAddMusic={music.addFiles}
-            onRemoveMusic={music.removeTrack}
-            onUploadWallpaper={handleUploadWallpaper}
-            onRemoveWallpaper={handleRemoveWallpaper}
-            onSaveQuotes={handleSaveQuotes}
-            onSave={handleSaveSettings}
-            onClose={() => setSettingsOpen(false)}
-          />
+          <Suspense fallback={<div className="modal-backdrop"><div className="modal"><p className="placeholder-note">Loading settings…</p></div></div>}>
+            <SettingsModal
+              settings={settings}
+              tracks={music.tracks}
+              quotes={quotes}
+              wallpaperName={wallpaper?.name ?? null}
+              onAddMusic={music.addFiles}
+              onRemoveMusic={music.removeTrack}
+              onUploadWallpaper={handleUploadWallpaper}
+              onRemoveWallpaper={handleRemoveWallpaper}
+              onSaveQuotes={handleSaveQuotes}
+              onSave={handleSaveSettings}
+              onClose={handleCloseSettings}
+            />
+          </Suspense>
         )}
 
         {importOpen && (
-          <BackupModal
-            existingSessions={sessions}
-            onMerge={handleImportMerge}
-            onReplace={handleImportReplace}
-            onClose={() => setImportOpen(false)}
-          />
+          <Suspense fallback={<div className="modal-backdrop"><div className="modal"><p className="placeholder-note">Loading backup…</p></div></div>}>
+            <BackupModal
+              existingSessions={sessions}
+              onMerge={handleImportMerge}
+              onReplace={handleImportReplace}
+              onClose={handleCloseImport}
+            />
+          </Suspense>
         )}
       </div>
     </>
