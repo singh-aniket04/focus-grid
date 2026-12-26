@@ -100,8 +100,8 @@ export function BackupModal({
         </div>
 
         <p className="modal-copy">
-          Select a Focus Grid JSON backup. Nothing will be modified until you choose Merge or
-          Replace.
+          Select a Focus Grid JSON backup. Backups include sessions, quotes, and settings (not
+          music or wallpapers). Replace All keeps your music and wallpapers.
         </p>
 
         <div className="file-picker">

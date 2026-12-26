@@ -1,5 +1,13 @@
-import type { FocusGridBackup, FocusSession, Settings } from '../types';
+import type { BackgroundTheme, FocusGridBackup, FocusSession, Quote, Settings } from '../types';
 import { isValidLocalDateKey } from './dates';
+
+const VALID_THEMES = new Set<BackgroundTheme>([
+  'dark',
+  'crimson-moon',
+  'grey-fog',
+  'spring-autumn-river',
+  'custom',
+]);
 
 export type BackupValidationResult =
   | { ok: true; backup: FocusGridBackup; duplicateIdsInFile: number }
@@ -8,6 +16,7 @@ export type BackupValidationResult =
 export function createBackupPayload(
   settings: Settings,
   sessions: FocusSession[],
+  quotes: Quote[] = [],
   now = new Date()
 ): FocusGridBackup {
   return {
@@ -28,6 +37,12 @@ export function createBackupPayload(
       musicVolume: settings.musicVolume,
       musicLoopMode: settings.musicLoopMode,
       dailyGoalSessions: settings.dailyGoalSessions,
+      theme: settings.theme,
+      wallpaperDim: settings.wallpaperDim,
+      wallpaperBlur: settings.wallpaperBlur,
+      showWidgetQuote: settings.showWidgetQuote,
+      showWidgetGoal: settings.showWidgetGoal,
+      showWidgetChart: settings.showWidgetChart,
     },
     sessions: sessions
       .filter((s) => s.mode === 'focus')
@@ -40,6 +55,7 @@ export function createBackupPayload(
         durationMs: s.durationMs,
         label: s.label,
       })),
+    quotes: quotes.map((q) => ({ id: q.id, text: q.text })),
   };
 }
 
@@ -129,6 +145,33 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
       errors.push('settings.dailyGoalSessions must be an integer between 1 and 24.');
     }
     if (
+      s.theme !== undefined &&
+      (typeof s.theme !== 'string' || !VALID_THEMES.has(s.theme as BackgroundTheme))
+    ) {
+      errors.push('settings.theme is not a recognized background theme.');
+    }
+    if (
+      s.wallpaperDim !== undefined &&
+      (typeof s.wallpaperDim !== 'number' || !Number.isFinite(s.wallpaperDim) || s.wallpaperDim < 0 || s.wallpaperDim > 0.95)
+    ) {
+      errors.push('settings.wallpaperDim must be between 0 and 0.95.');
+    }
+    if (
+      s.wallpaperBlur !== undefined &&
+      (typeof s.wallpaperBlur !== 'number' || !Number.isFinite(s.wallpaperBlur) || s.wallpaperBlur < 0 || s.wallpaperBlur > 30)
+    ) {
+      errors.push('settings.wallpaperBlur must be between 0 and 30.');
+    }
+    if (s.showWidgetQuote !== undefined && typeof s.showWidgetQuote !== 'boolean') {
+      errors.push('settings.showWidgetQuote must be a boolean.');
+    }
+    if (s.showWidgetGoal !== undefined && typeof s.showWidgetGoal !== 'boolean') {
+      errors.push('settings.showWidgetGoal must be a boolean.');
+    }
+    if (s.showWidgetChart !== undefined && typeof s.showWidgetChart !== 'boolean') {
+      errors.push('settings.showWidgetChart must be a boolean.');
+    }
+    if (
       s.musicVolume !== undefined &&
       (typeof s.musicVolume !== 'number' || !Number.isFinite(s.musicVolume) || s.musicVolume < 0 || s.musicVolume > 1)
     ) {
@@ -156,6 +199,12 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
         musicVolume: (s.musicVolume as number | undefined) ?? 0.5,
         musicLoopMode: (s.musicLoopMode as 'playlist' | 'one' | undefined) ?? 'playlist',
         dailyGoalSessions: (s.dailyGoalSessions as number | undefined) ?? 4,
+        theme: (s.theme as BackgroundTheme | undefined) ?? 'dark',
+        wallpaperDim: (s.wallpaperDim as number | undefined) ?? 0.55,
+        wallpaperBlur: (s.wallpaperBlur as number | undefined) ?? 4,
+        showWidgetQuote: (s.showWidgetQuote as boolean | undefined) ?? true,
+        showWidgetGoal: (s.showWidgetGoal as boolean | undefined) ?? true,
+        showWidgetChart: (s.showWidgetChart as boolean | undefined) ?? true,
       };
     }
   }
@@ -230,6 +279,26 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
     });
   }
 
+  let quotes: Quote[] | undefined;
+  if (parsed.quotes !== undefined) {
+    if (!Array.isArray(parsed.quotes)) {
+      errors.push('quotes must be an array.');
+    } else {
+      const validQuotes: Quote[] = [];
+      const seenQuoteIds = new Set<string>();
+      parsed.quotes.forEach((item, index) => {
+        if (!isPlainObject(item) || typeof item.id !== 'string' || !item.id.trim() || typeof item.text !== 'string' || !item.text.trim()) {
+          errors.push(`quotes[${index}] must have non-empty id and text.`);
+          return;
+        }
+        if (seenQuoteIds.has(item.id)) return;
+        seenQuoteIds.add(item.id);
+        validQuotes.push({ id: item.id, text: item.text.trim().slice(0, 180) });
+      });
+      quotes = validQuotes;
+    }
+  }
+
   if (errors.length > 0 || !settings) {
     return { ok: false, errors: errors.slice(0, 12) };
   }
@@ -243,6 +312,7 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
       exportedAt: parsed.exportedAt as string,
       settings,
       sessions,
+      ...(quotes !== undefined ? { quotes } : {}),
     },
   };
 }

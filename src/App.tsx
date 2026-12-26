@@ -4,8 +4,10 @@ import type {
   FocusGridBackup,
   FocusSession,
   HeatmapRange,
+  Quote,
   Settings,
   TimerState,
+  WallpaperRecord,
 } from './types';
 import { DEFAULT_SETTINGS, completeTimer, isExpired } from './lib/timer';
 import { toLocalDateKey } from './lib/dates';
@@ -15,6 +17,7 @@ import {
   calculateStreaks,
   calculateThisWeekMinutes,
   getAvailableYears,
+  getLast7Days,
   getUniqueLabels,
 } from './lib/stats';
 import { createBackupPayload } from './lib/backup';
@@ -23,8 +26,11 @@ import {
   importBackupReplace,
   loadAppData,
   recordCompletedFocusSession,
+  removeWallpaper,
+  saveQuotes,
   saveSettings,
   saveTimerState,
+  saveWallpaperFile,
 } from './db/database';
 import { useTimer } from './hooks/useTimer';
 import { useMusic } from './hooks/useMusic';
@@ -33,6 +39,8 @@ import { TimerCard } from './components/TimerCard';
 import { MusicBar } from './components/MusicBar';
 import { StatsRow } from './components/StatsRow';
 import { Heatmap } from './components/Heatmap';
+import { WidgetsPanel } from './components/WidgetsPanel';
+import { BackgroundLayer } from './components/BackgroundLayer';
 import { SettingsModal } from './components/SettingsModal';
 import { BackupModal } from './components/BackupModal';
 import { Footer } from './components/Footer';
@@ -41,6 +49,8 @@ interface AppProps {
   initialSettings: Settings;
   initialTimerState: TimerState;
   initialSessions: FocusSession[];
+  initialQuotes: Quote[];
+  initialWallpaper: WallpaperRecord | null;
   startupNotice: string | null;
 }
 
@@ -48,15 +58,34 @@ function FocusGridWorkspace({
   initialSettings,
   initialTimerState,
   initialSessions,
+  initialQuotes,
+  initialWallpaper,
   startupNotice,
 }: AppProps) {
   const [settings, setSettings] = useState<Settings>(initialSettings);
   const [sessions, setSessions] = useState<FocusSession[]>(initialSessions);
+  const [quotes, setQuotes] = useState<Quote[]>(initialQuotes);
+  const [wallpaper, setWallpaper] = useState<WallpaperRecord | null>(initialWallpaper);
+  const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null);
+  const [quoteSeed, setQuoteSeed] = useState(() => Math.floor(Date.now() / 60_000));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [heatmapRange, setHeatmapRange] = useState<HeatmapRange>('rolling');
   const [toast, setToast] = useState<string | null>(startupNotice);
   const [todayKey, setTodayKey] = useState(() => toLocalDateKey());
+
+  // Manage custom wallpaper object URL and always revoke previous URLs cleanly
+  useEffect(() => {
+    if (!wallpaper) {
+      setWallpaperUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(wallpaper.blob);
+    setWallpaperUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [wallpaper]);
 
   // Keep local date fresh if the app stays open past midnight
   useEffect(() => {
@@ -96,6 +125,7 @@ function FocusGridWorkspace({
   }, []);
 
   const handleSessionComplete = useCallback((info: CompletedSessionInfo) => {
+    setQuoteSeed((prev) => prev + 1);
     if (info.mode !== 'focus') return;
     void recordCompletedFocusSession(info).then((saved) => {
       if (saved) {
@@ -146,8 +176,23 @@ function FocusGridWorkspace({
     onLoopModeChange: handleLoopModeChange,
   });
 
+  const handleSaveQuotes = useCallback((nextQuotes: Quote[]) => {
+    setQuotes(nextQuotes);
+    void saveQuotes(nextQuotes);
+  }, []);
+
+  const handleUploadWallpaper = useCallback(async (file: File) => {
+    const saved = await saveWallpaperFile(file);
+    setWallpaper(saved);
+  }, []);
+
+  const handleRemoveWallpaper = useCallback(async () => {
+    await removeWallpaper();
+    setWallpaper(null);
+  }, []);
+
   const handleExport = useCallback(() => {
-    const payload = createBackupPayload(settings, sessions);
+    const payload = createBackupPayload(settings, sessions, quotes);
     const json = JSON.stringify(payload, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -158,12 +203,15 @@ function FocusGridWorkspace({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setToast(`Exported ${payload.sessions.length} sessions.`);
-  }, [settings, sessions]);
+    setToast(`Exported ${payload.sessions.length} sessions and ${quotes.length} quotes.`);
+  }, [settings, sessions, quotes]);
 
   const handleImportMerge = useCallback(async (backup: FocusGridBackup) => {
     const result = await importBackupMerge(backup);
     setSessions(result.sessions);
+    if (result.quotes) {
+      setQuotes(result.quotes);
+    }
     setToast(
       `Merged ${result.added} new session${result.added === 1 ? '' : 's'} (${result.skipped} skipped).`
     );
@@ -173,6 +221,9 @@ function FocusGridWorkspace({
     const result = await importBackupReplace(backup);
     setSessions(result.sessions);
     setSettings(result.settings);
+    if (result.quotes) {
+      setQuotes(result.quotes);
+    }
     setToast(
       `Replaced local data with ${result.sessions.length} session${result.sessions.length === 1 ? '' : 's'}.`
     );
@@ -187,6 +238,10 @@ function FocusGridWorkspace({
     () => calculateThisWeekMinutes(dailyMap, todayKey),
     [dailyMap, todayKey]
   );
+  const todaySummary = dailyMap.get(todayKey);
+  const todaySessions = todaySummary?.sessions ?? 0;
+  const todayMinutes = todaySummary ? Math.round(todaySummary.minutes) : 0;
+  const last7Days = useMemo(() => getLast7Days(dailyMap, todayKey), [dailyMap, todayKey]);
   const availableYears = useMemo(
     () => getAvailableYears(sessions, todayKey),
     [sessions, todayKey]
@@ -198,94 +253,116 @@ function FocusGridWorkspace({
   const labelSuggestions = useMemo(() => getUniqueLabels(sessions), [sessions]);
 
   return (
-    <div className="app-shell">
-      <Header
-        offlineReady={offlineReady}
-        onExport={handleExport}
-        onOpenImport={() => setImportOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
+    <>
+      <BackgroundLayer
+        theme={settings.theme}
+        wallpaperUrl={wallpaperUrl}
+        dim={settings.wallpaperDim}
+        blur={settings.wallpaperBlur}
       />
 
-      {toast && (
-        <div className="toast-banner" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <div className="app-shell">
+        <Header
+          offlineReady={offlineReady}
+          onExport={handleExport}
+          onOpenImport={() => setImportOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
 
-      <main className="main-grid">
-        <div className="top-row">
-          <TimerCard
-            state={timer.state}
-            remainingMs={timer.remainingMs}
-            longBreakInterval={settings.longBreakInterval}
-            notice={timer.notice}
-            labelSuggestions={labelSuggestions}
-            musicBar={
-              <MusicBar
-                currentTrack={music.currentTrack}
-                trackCount={music.tracks.length}
-                isPlaying={music.isPlaying}
-                autoplayBlocked={music.autoplayBlocked}
-                volume={music.volume}
-                loopMode={music.loopMode}
-                onTogglePlay={music.togglePlayPause}
-                onNext={music.nextTrack}
-                onVolumeChange={music.setVolume}
-                onToggleLoop={music.toggleLoopMode}
-                onResumeBlocked={music.resumeAfterBlock}
-                onOpenSettings={() => setSettingsOpen(true)}
-              />
-            }
-            onToggleStartPause={timer.toggleStartPause}
-            onReset={timer.reset}
-            onSkip={timer.skip}
-            onSwitchMode={timer.switchMode}
-            onLabelChange={timer.updateLabel}
-          />
+        {toast && (
+          <div className="toast-banner" role="status" aria-live="polite">
+            {toast}
+          </div>
+        )}
 
-          <div className="right-column">
-            <StatsRow
-              currentStreak={currentStreak}
-              bestStreak={bestStreak}
-              thisWeekMinutes={thisWeekMinutes}
-              totalSessions={sessions.length}
+        <main className="main-grid">
+          <div className="top-row">
+            <TimerCard
+              state={timer.state}
+              remainingMs={timer.remainingMs}
+              longBreakInterval={settings.longBreakInterval}
+              notice={timer.notice}
+              labelSuggestions={labelSuggestions}
+              musicBar={
+                <MusicBar
+                  currentTrack={music.currentTrack}
+                  trackCount={music.tracks.length}
+                  isPlaying={music.isPlaying}
+                  autoplayBlocked={music.autoplayBlocked}
+                  volume={music.volume}
+                  loopMode={music.loopMode}
+                  onTogglePlay={music.togglePlayPause}
+                  onNext={music.nextTrack}
+                  onVolumeChange={music.setVolume}
+                  onToggleLoop={music.toggleLoopMode}
+                  onResumeBlocked={music.resumeAfterBlock}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                />
+              }
+              onToggleStartPause={timer.toggleStartPause}
+              onReset={timer.reset}
+              onSkip={timer.skip}
+              onSwitchMode={timer.switchMode}
+              onLabelChange={timer.updateLabel}
             />
-            <div className="card widgets-slot" aria-label="Widgets area">
-              <span className="widgets-placeholder">Widgets coming in Part 4</span>
+
+            <div className="right-column">
+              <StatsRow
+                currentStreak={currentStreak}
+                bestStreak={bestStreak}
+                thisWeekMinutes={thisWeekMinutes}
+                totalSessions={sessions.length}
+              />
+              <WidgetsPanel
+                quotes={quotes}
+                quoteSeed={quoteSeed}
+                todaySessions={todaySessions}
+                todayMinutes={todayMinutes}
+                dailyGoalSessions={settings.dailyGoalSessions}
+                last7Days={last7Days}
+                showQuote={settings.showWidgetQuote}
+                showGoal={settings.showWidgetGoal}
+                showChart={settings.showWidgetChart}
+              />
             </div>
           </div>
-        </div>
 
-        <Heatmap
-          data={heatmapData}
-          range={heatmapRange}
-          availableYears={availableYears}
-          onRangeChange={setHeatmapRange}
-        />
-      </main>
+          <Heatmap
+            data={heatmapData}
+            range={heatmapRange}
+            availableYears={availableYears}
+            onRangeChange={setHeatmapRange}
+          />
+        </main>
 
-      <Footer />
+        <Footer />
 
-      {settingsOpen && (
-        <SettingsModal
-          settings={settings}
-          tracks={music.tracks}
-          onAddMusic={music.addFiles}
-          onRemoveMusic={music.removeTrack}
-          onSave={handleSaveSettings}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
+        {settingsOpen && (
+          <SettingsModal
+            settings={settings}
+            tracks={music.tracks}
+            quotes={quotes}
+            wallpaperName={wallpaper?.name ?? null}
+            onAddMusic={music.addFiles}
+            onRemoveMusic={music.removeTrack}
+            onUploadWallpaper={handleUploadWallpaper}
+            onRemoveWallpaper={handleRemoveWallpaper}
+            onSaveQuotes={handleSaveQuotes}
+            onSave={handleSaveSettings}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
 
-      {importOpen && (
-        <BackupModal
-          existingSessions={sessions}
-          onMerge={handleImportMerge}
-          onReplace={handleImportReplace}
-          onClose={() => setImportOpen(false)}
-        />
-      )}
-    </div>
+        {importOpen && (
+          <BackupModal
+            existingSessions={sessions}
+            onMerge={handleImportMerge}
+            onReplace={handleImportReplace}
+            onClose={() => setImportOpen(false)}
+          />
+        )}
+      </div>
+    </>
   );
 }
 
@@ -325,6 +402,8 @@ export function App() {
             initialSettings: data.settings ?? DEFAULT_SETTINGS,
             initialTimerState: nextTimer,
             initialSessions: nextSessions,
+            initialQuotes: data.quotes,
+            initialWallpaper: data.wallpaper,
             startupNotice,
           });
         }

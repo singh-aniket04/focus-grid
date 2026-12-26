@@ -116,6 +116,38 @@ export function calculateThisWeekMinutes(
   return Math.round(total);
 }
 
+export interface Last7DayBar {
+  dateKey: string;
+  label: string;
+  minutes: number;
+  sessions: number;
+  isToday: boolean;
+}
+
+const WEEKDAY_TINY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * Returns the trailing 7 local days ending on `todayKey` (oldest -> today).
+ */
+export function getLast7Days(
+  dailyMap: Map<string, DailyFocusSummary>,
+  todayKey: string
+): Last7DayBar[] {
+  const bars: Last7DayBar[] = [];
+  for (let offset = -6; offset <= 0; offset++) {
+    const dateKey = addLocalDays(todayKey, offset);
+    const summary = dailyMap.get(dateKey);
+    bars.push({
+      dateKey,
+      label: WEEKDAY_TINY[getLocalWeekday(dateKey)] ?? '',
+      minutes: summary ? Math.round(summary.minutes) : 0,
+      sessions: summary ? summary.sessions : 0,
+      isToday: offset === 0,
+    });
+  }
+  return bars;
+}
+
 export function getAvailableYears(sessions: FocusSession[], todayKey: string): number[] {
   const currentYear = getLocalYear(todayKey);
   const years = new Set<number>([currentYear]);

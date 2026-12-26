@@ -14,6 +14,12 @@ export const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.5,
   musicLoopMode: 'playlist',
   dailyGoalSessions: 4,
+  theme: 'dark',
+  wallpaperDim: 0.55,
+  wallpaperBlur: 4,
+  showWidgetQuote: true,
+  showWidgetGoal: true,
+  showWidgetChart: true,
 };
 
 export function getModeLabel(mode: TimerMode): string {

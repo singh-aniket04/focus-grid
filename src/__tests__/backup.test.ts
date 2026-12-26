@@ -16,8 +16,9 @@ const sampleSessions: FocusSession[] = [
 ];
 
 describe('backup export/import validation', () => {
-  it('round-trips a valid backup payload', () => {
-    const payload = createBackupPayload(DEFAULT_SETTINGS, sampleSessions);
+  it('round-trips a valid backup payload including quotes', () => {
+    const quotes = [{ id: 'q1', text: 'Stay steady.' }];
+    const payload = createBackupPayload(DEFAULT_SETTINGS, sampleSessions, quotes);
     const json = JSON.stringify(payload);
     const result = validateBackupJson(json);
 
@@ -26,6 +27,7 @@ describe('backup export/import validation', () => {
       expect(result.duplicateIdsInFile).toBe(0);
       expect(result.backup.sessions).toHaveLength(1);
       expect(result.backup.settings.focusMinutes).toBe(25);
+      expect(result.backup.quotes).toEqual(quotes);
     }
   });
 

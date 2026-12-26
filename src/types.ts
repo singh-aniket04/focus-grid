@@ -4,6 +4,22 @@ export type TimerStatus = 'idle' | 'running' | 'paused';
 
 export type MusicLoopMode = 'playlist' | 'one';
 
+export type BackgroundTheme = 'dark' | 'crimson-moon' | 'grey-fog' | 'spring-autumn-river' | 'custom';
+
+export interface Quote {
+  id: string;
+  text: string;
+}
+
+export interface WallpaperRecord {
+  id: 'active';
+  mimeType: string;
+  name: string;
+  size: number;
+  updatedAt: number;
+  blob: Blob;
+}
+
 export interface Settings {
   focusMinutes: number;
   shortBreakMinutes: number;
@@ -18,6 +34,12 @@ export interface Settings {
   musicVolume: number;
   musicLoopMode: MusicLoopMode;
   dailyGoalSessions: number;
+  theme: BackgroundTheme;
+  wallpaperDim: number;
+  wallpaperBlur: number;
+  showWidgetQuote: boolean;
+  showWidgetGoal: boolean;
+  showWidgetChart: boolean;
 }
 
 export interface MusicTrack {
@@ -81,6 +103,7 @@ export interface FocusGridBackup {
   exportedAt: string;
   settings: Settings;
   sessions: FocusSession[];
+  quotes?: Quote[];
 }
 
 export interface DailyFocusSummary {
