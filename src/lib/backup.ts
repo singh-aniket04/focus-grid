@@ -19,10 +19,15 @@ export function createBackupPayload(
       shortBreakMinutes: settings.shortBreakMinutes,
       longBreakMinutes: settings.longBreakMinutes,
       longBreakInterval: settings.longBreakInterval,
+      autoStartBreaks: settings.autoStartBreaks,
+      autoStartFocus: settings.autoStartFocus,
+      showTitleCountdown: settings.showTitleCountdown,
       soundEnabled: settings.soundEnabled,
+      chimeVolume: settings.chimeVolume,
       notificationsEnabled: settings.notificationsEnabled,
       musicVolume: settings.musicVolume,
       musicLoopMode: settings.musicLoopMode,
+      dailyGoalSessions: settings.dailyGoalSessions,
     },
     sessions: sessions
       .filter((s) => s.mode === 'focus')
@@ -94,6 +99,36 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
       errors.push('settings.notificationsEnabled must be a boolean.');
     }
     if (
+      s.autoStartBreaks !== undefined &&
+      typeof s.autoStartBreaks !== 'boolean'
+    ) {
+      errors.push('settings.autoStartBreaks must be a boolean.');
+    }
+    if (
+      s.autoStartFocus !== undefined &&
+      typeof s.autoStartFocus !== 'boolean'
+    ) {
+      errors.push('settings.autoStartFocus must be a boolean.');
+    }
+    if (
+      s.showTitleCountdown !== undefined &&
+      typeof s.showTitleCountdown !== 'boolean'
+    ) {
+      errors.push('settings.showTitleCountdown must be a boolean.');
+    }
+    if (
+      s.chimeVolume !== undefined &&
+      (typeof s.chimeVolume !== 'number' || !Number.isFinite(s.chimeVolume) || s.chimeVolume < 0 || s.chimeVolume > 1)
+    ) {
+      errors.push('settings.chimeVolume must be a number between 0 and 1.');
+    }
+    if (
+      s.dailyGoalSessions !== undefined &&
+      !isIntInRange(s.dailyGoalSessions, 1, 24)
+    ) {
+      errors.push('settings.dailyGoalSessions must be an integer between 1 and 24.');
+    }
+    if (
       s.musicVolume !== undefined &&
       (typeof s.musicVolume !== 'number' || !Number.isFinite(s.musicVolume) || s.musicVolume < 0 || s.musicVolume > 1)
     ) {
@@ -112,10 +147,15 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
         shortBreakMinutes: s.shortBreakMinutes as number,
         longBreakMinutes: s.longBreakMinutes as number,
         longBreakInterval: s.longBreakInterval as number,
+        autoStartBreaks: (s.autoStartBreaks as boolean | undefined) ?? false,
+        autoStartFocus: (s.autoStartFocus as boolean | undefined) ?? false,
+        showTitleCountdown: (s.showTitleCountdown as boolean | undefined) ?? true,
         soundEnabled: s.soundEnabled as boolean,
+        chimeVolume: (s.chimeVolume as number | undefined) ?? 0.7,
         notificationsEnabled: s.notificationsEnabled as boolean,
         musicVolume: (s.musicVolume as number | undefined) ?? 0.5,
         musicLoopMode: (s.musicLoopMode as 'playlist' | 'one' | undefined) ?? 'playlist',
+        dailyGoalSessions: (s.dailyGoalSessions as number | undefined) ?? 4,
       };
     }
   }

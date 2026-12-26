@@ -5,10 +5,15 @@ export const DEFAULT_SETTINGS: Settings = {
   shortBreakMinutes: 5,
   longBreakMinutes: 15,
   longBreakInterval: 4,
+  autoStartBreaks: false,
+  autoStartFocus: false,
+  showTitleCountdown: true,
   soundEnabled: true,
+  chimeVolume: 0.7,
   notificationsEnabled: false,
   musicVolume: 0.5,
   musicLoopMode: 'playlist',
+  dailyGoalSessions: 4,
 };
 
 export function getModeLabel(mode: TimerMode): string {

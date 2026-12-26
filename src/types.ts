@@ -9,10 +9,15 @@ export interface Settings {
   shortBreakMinutes: number;
   longBreakMinutes: number;
   longBreakInterval: number;
+  autoStartBreaks: boolean;
+  autoStartFocus: boolean;
+  showTitleCountdown: boolean;
   soundEnabled: boolean;
+  chimeVolume: number;
   notificationsEnabled: boolean;
   musicVolume: number;
   musicLoopMode: MusicLoopMode;
+  dailyGoalSessions: number;
 }
 
 export interface MusicTrack {

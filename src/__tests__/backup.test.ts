@@ -85,4 +85,29 @@ describe('backup export/import validation', () => {
     expect(second.toAdd).toHaveLength(0);
     expect(second.skippedCount).toBe(2);
   });
+
+  it('still imports older v1 backups missing newer settings fields', () => {
+    const legacyJson = JSON.stringify({
+      app: 'focus-grid',
+      schemaVersion: 1,
+      exportedAt: '2026-12-27T00:00:00.000Z',
+      settings: {
+        focusMinutes: 25,
+        shortBreakMinutes: 5,
+        longBreakMinutes: 15,
+        longBreakInterval: 4,
+        soundEnabled: true,
+        notificationsEnabled: false,
+      },
+      sessions: sampleSessions,
+    });
+    const result = validateBackupJson(legacyJson);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.settings.autoStartBreaks).toBe(false);
+      expect(result.backup.settings.showTitleCountdown).toBe(true);
+      expect(result.backup.settings.chimeVolume).toBe(0.7);
+      expect(result.backup.settings.dailyGoalSessions).toBe(4);
+    }
+  });
 });

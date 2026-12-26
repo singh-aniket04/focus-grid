@@ -70,20 +70,25 @@ export function useTimer({
 
   const finishSession = useCallback(
     (current: TimerState, now: number) => {
-      const { nextState, completed } = completeTimer(current, settingsRef.current, now);
+      const { nextState: idleNext, completed } = completeTimer(current, settingsRef.current, now);
+      const shouldAutoStart =
+        idleNext.mode === 'focus'
+          ? settingsRef.current.autoStartFocus
+          : settingsRef.current.autoStartBreaks;
+      const nextState = shouldAutoStart ? startTimer(idleNext, now) : idleNext;
       commitState(nextState);
 
       const isFocusDone = completed.mode === 'focus';
       const nextLabel = getModeLabel(nextState.mode);
       const message = isFocusDone
-        ? `Focus session complete${completed.label ? ` (${completed.label})` : ''}. Ready for ${nextLabel}.`
-        : `${getModeLabel(completed.mode)} complete. Ready to focus.`;
+        ? `Focus complete${completed.label ? ` (${completed.label})` : ''}. ${shouldAutoStart ? `Starting ${nextLabel}.` : `Ready for ${nextLabel}.`}`
+        : `${getModeLabel(completed.mode)} complete. ${shouldAutoStart ? 'Starting Focus.' : 'Ready to focus.'}`;
 
       setNotice(message);
       onCompleteRef.current?.(completed);
 
       if (settingsRef.current.soundEnabled) {
-        playCompletionSound(isFocusDone);
+        playCompletionSound(isFocusDone, settingsRef.current.chimeVolume);
       }
       if (settingsRef.current.notificationsEnabled) {
         sendDesktopNotification(isFocusDone ? 'Focus complete' : 'Break over', message);
@@ -151,14 +156,14 @@ export function useTimer({
     };
   }, [state.status, state.endAt, finishSession]);
 
-  // Update document title while running or paused
+  // Update document title while running or paused when enabled
   useEffect(() => {
-    if (state.status === 'idle') {
+    if (!settings.showTitleCountdown || state.status === 'idle') {
       document.title = 'Focus Grid';
     } else {
       document.title = `${formatRemaining(remainingMs)} · ${getModeLabel(state.mode)} · Focus Grid`;
     }
-  }, [state.status, state.mode, remainingMs]);
+  }, [settings.showTitleCountdown, state.status, state.mode, remainingMs]);
 
   const toggleStartPause = useCallback(() => {
     setNotice(null);

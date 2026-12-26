@@ -18,9 +18,11 @@ export function unlockAudio(): void {
   }
 }
 
-export function playCompletionSound(isBreakNext: boolean): void {
+export function playCompletionSound(isBreakNext: boolean, volume = 0.7): void {
   const ctx = getAudioContext();
   if (!ctx) return;
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : 0.7));
+  if (clamped <= 0.005) return;
 
   if (ctx.state === 'suspended') {
     void ctx.resume().catch(() => {});
@@ -28,6 +30,7 @@ export function playCompletionSound(isBreakNext: boolean): void {
 
   const now = ctx.currentTime;
   const notes = isBreakNext ? [523.25, 659.25, 783.99] : [659.25, 523.25];
+  const peak = Math.max(0.005, clamped * 0.25);
 
   notes.forEach((freq, i) => {
     const osc = ctx.createOscillator();
@@ -36,7 +39,7 @@ export function playCompletionSound(isBreakNext: boolean): void {
     osc.frequency.setValueAtTime(freq, now + i * 0.14);
 
     gain.gain.setValueAtTime(0.001, now + i * 0.14);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.14 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(peak, now + i * 0.14 + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.4);
 
     osc.connect(gain);
