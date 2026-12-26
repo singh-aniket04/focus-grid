@@ -11,3 +11,6 @@ coverage
 *.ogg
 *.m4a
 *.flac
+
+*.mp3
+focus-grid-backup-*.json
