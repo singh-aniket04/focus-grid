@@ -17,8 +17,11 @@
   --green-3: #26a641;
   --green-4: #39d353;
 
-  --cell-size: 12px;
+  --cell-height: clamp(12px, 2.35dvh, 26px);
   --cell-gap: 3px;
+  --ring-size: clamp(150px, calc(33dvh - 30px), 296px);
+  --shell-gap: clamp(8px, 1.35dvh, 16px);
+  --card-pad: clamp(12px, 1.9dvh, 24px);
 
   --accent: #39d353;
   --accent-strong: #26a641;

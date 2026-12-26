@@ -185,26 +185,33 @@ function FocusGridWorkspace({
         </div>
       )}
 
-      <main className="main-stack">
-        <TimerCard
-          state={timer.state}
-          remainingMs={timer.remainingMs}
-          longBreakInterval={settings.longBreakInterval}
-          notice={timer.notice}
-          labelSuggestions={labelSuggestions}
-          onToggleStartPause={timer.toggleStartPause}
-          onReset={timer.reset}
-          onSkip={timer.skip}
-          onSwitchMode={timer.switchMode}
-          onLabelChange={timer.updateLabel}
-        />
+      <main className="main-grid">
+        <div className="top-row">
+          <TimerCard
+            state={timer.state}
+            remainingMs={timer.remainingMs}
+            longBreakInterval={settings.longBreakInterval}
+            notice={timer.notice}
+            labelSuggestions={labelSuggestions}
+            onToggleStartPause={timer.toggleStartPause}
+            onReset={timer.reset}
+            onSkip={timer.skip}
+            onSwitchMode={timer.switchMode}
+            onLabelChange={timer.updateLabel}
+          />
 
-        <StatsRow
-          currentStreak={currentStreak}
-          bestStreak={bestStreak}
-          thisWeekMinutes={thisWeekMinutes}
-          totalSessions={sessions.length}
-        />
+          <div className="right-column">
+            <StatsRow
+              currentStreak={currentStreak}
+              bestStreak={bestStreak}
+              thisWeekMinutes={thisWeekMinutes}
+              totalSessions={sessions.length}
+            />
+            <div className="card widgets-slot" aria-label="Widgets area">
+              <span className="widgets-placeholder">Widgets coming in Part 4</span>
+            </div>
+          </div>
+        </div>
 
         <Heatmap
           data={heatmapData}

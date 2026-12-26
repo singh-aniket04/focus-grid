@@ -45,12 +45,14 @@ export function Heatmap({ data, range, availableYears, onRangeChange }: HeatmapP
   const hideTooltip = () => setTooltip(null);
 
   const weekCount = data.weeks.length;
-  const gridTemplateColumns = `repeat(${weekCount}, var(--cell-size))`;
+  const gridStyle = {
+    '--week-count': String(weekCount),
+  } as React.CSSProperties;
 
   return (
     <section className="card heatmap-section" aria-label="Focus activity heatmap">
       <div className="heatmap-top">
-        <div>
+        <div className="heatmap-heading">
           <h2 className="heatmap-title">
             {data.totalSessions} {sessionWord} {rangeTitle}
           </h2>
@@ -78,11 +80,11 @@ export function Heatmap({ data, range, availableYears, onRangeChange }: HeatmapP
 
       <div className="heatmap-box">
         <div className="heatmap-scroll">
-          <div className="heatmap-grid-wrap">
+          <div className="heatmap-grid-wrap" style={gridStyle}>
             {/* Month labels aligned to exact week columns */}
             <div className="heatmap-months-row">
               <div className="heatmap-weekday-spacer" aria-hidden="true" />
-              <div className="heatmap-months" style={{ gridTemplateColumns }}>
+              <div className="heatmap-months">
                 {data.monthLabels.map((m) => (
                   <span
                     key={`${m.label}-${m.weekIndex}`}
@@ -106,7 +108,6 @@ export function Heatmap({ data, range, availableYears, onRangeChange }: HeatmapP
 
               <div
                 className="heatmap-weeks"
-                style={{ gridTemplateColumns }}
                 role="grid"
                 aria-label={`Daily focus heatmap ${rangeTitle}`}
               >

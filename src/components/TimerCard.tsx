@@ -62,8 +62,6 @@ export function TimerCard({
       <div className="ring-wrapper">
         <svg
           className="ring-svg"
-          width={RING_SIZE}
-          height={RING_SIZE}
           viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
           aria-hidden="true"
         >
