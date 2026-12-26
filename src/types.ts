@@ -35,3 +35,63 @@ export interface CompletedSessionInfo {
   durationMs: number;
   label: string;
 }
+
+export interface FocusSession {
+  id: string;
+  mode: 'focus';
+  startedAt: number;
+  completedAt: number;
+  /** Local calendar date YYYY-MM-DD derived from completedAt (never UTC). */
+  localDate: string;
+  durationMs: number;
+  label: string;
+}
+
+export interface StoredSettings extends Settings {
+  id: 'default';
+}
+
+export interface StoredTimerState extends TimerState {
+  id: 'active';
+}
+
+export interface FocusGridBackup {
+  app: 'focus-grid';
+  schemaVersion: 1;
+  exportedAt: string;
+  settings: Settings;
+  sessions: FocusSession[];
+}
+
+export interface DailyFocusSummary {
+  dateKey: string;
+  minutes: number;
+  sessions: number;
+  labels: Record<string, number>;
+}
+
+export type IntensityLevel = 0 | 1 | 2 | 3 | 4;
+
+export interface HeatmapCell {
+  dateKey: string;
+  inRange: boolean;
+  isFuture: boolean;
+  minutes: number;
+  sessions: number;
+  level: IntensityLevel;
+  labels: Record<string, number>;
+}
+
+export interface MonthLabel {
+  label: string;
+  weekIndex: number;
+}
+
+export interface HeatmapData {
+  weeks: HeatmapCell[][];
+  monthLabels: MonthLabel[];
+  totalSessions: number;
+  totalMinutes: number;
+}
+
+export type HeatmapRange = 'rolling' | number;

@@ -1,0 +1,211 @@
+import type { FocusGridBackup, FocusSession, Settings } from '../types';
+import { isValidLocalDateKey } from './dates';
+
+export type BackupValidationResult =
+  | { ok: true; backup: FocusGridBackup; duplicateIdsInFile: number }
+  | { ok: false; errors: string[] };
+
+export function createBackupPayload(
+  settings: Settings,
+  sessions: FocusSession[],
+  now = new Date()
+): FocusGridBackup {
+  return {
+    app: 'focus-grid',
+    schemaVersion: 1,
+    exportedAt: now.toISOString(),
+    settings: {
+      focusMinutes: settings.focusMinutes,
+      shortBreakMinutes: settings.shortBreakMinutes,
+      longBreakMinutes: settings.longBreakMinutes,
+      longBreakInterval: settings.longBreakInterval,
+      soundEnabled: settings.soundEnabled,
+      notificationsEnabled: settings.notificationsEnabled,
+    },
+    sessions: sessions
+      .filter((s) => s.mode === 'focus')
+      .map((s) => ({
+        id: s.id,
+        mode: 'focus' as const,
+        startedAt: s.startedAt,
+        completedAt: s.completedAt,
+        localDate: s.localDate,
+        durationMs: s.durationMs,
+        label: s.label,
+      })),
+  };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isIntInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+export function validateBackupJson(rawText: string): BackupValidationResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return { ok: false, errors: ['File is not valid JSON.'] };
+  }
+
+  if (!isPlainObject(parsed)) {
+    return { ok: false, errors: ['Backup root must be a JSON object.'] };
+  }
+
+  const errors: string[] = [];
+
+  if (parsed.app !== 'focus-grid') {
+    errors.push('Invalid backup source (expected app: "focus-grid").');
+  }
+  if (parsed.schemaVersion !== 1) {
+    errors.push(`Unsupported schemaVersion (expected 1, got ${String(parsed.schemaVersion)}).`);
+  }
+  if (typeof parsed.exportedAt !== 'string' || Number.isNaN(Date.parse(parsed.exportedAt))) {
+    errors.push('Invalid or missing exportedAt timestamp.');
+  }
+
+  let settings: Settings | null = null;
+  if (!isPlainObject(parsed.settings)) {
+    errors.push('Missing or invalid settings object.');
+  } else {
+    const s = parsed.settings;
+    if (!isIntInRange(s.focusMinutes, 1, 180)) {
+      errors.push('settings.focusMinutes must be an integer between 1 and 180.');
+    }
+    if (!isIntInRange(s.shortBreakMinutes, 1, 60)) {
+      errors.push('settings.shortBreakMinutes must be an integer between 1 and 60.');
+    }
+    if (!isIntInRange(s.longBreakMinutes, 1, 90)) {
+      errors.push('settings.longBreakMinutes must be an integer between 1 and 90.');
+    }
+    if (!isIntInRange(s.longBreakInterval, 1, 12)) {
+      errors.push('settings.longBreakInterval must be an integer between 1 and 12.');
+    }
+    if (typeof s.soundEnabled !== 'boolean') {
+      errors.push('settings.soundEnabled must be a boolean.');
+    }
+    if (typeof s.notificationsEnabled !== 'boolean') {
+      errors.push('settings.notificationsEnabled must be a boolean.');
+    }
+    if (errors.length === 0) {
+      settings = {
+        focusMinutes: s.focusMinutes as number,
+        shortBreakMinutes: s.shortBreakMinutes as number,
+        longBreakMinutes: s.longBreakMinutes as number,
+        longBreakInterval: s.longBreakInterval as number,
+        soundEnabled: s.soundEnabled as boolean,
+        notificationsEnabled: s.notificationsEnabled as boolean,
+      };
+    }
+  }
+
+  const sessions: FocusSession[] = [];
+  const seenIds = new Set<string>();
+  let duplicateIdsInFile = 0;
+
+  if (!Array.isArray(parsed.sessions)) {
+    errors.push('Missing or invalid sessions array.');
+  } else {
+    parsed.sessions.forEach((item, index) => {
+      if (!isPlainObject(item)) {
+        errors.push(`sessions[${index}] must be an object.`);
+        return;
+      }
+      if (typeof item.id !== 'string' || item.id.trim().length === 0) {
+        errors.push(`sessions[${index}].id must be a non-empty string.`);
+        return;
+      }
+      if (item.mode !== 'focus') {
+        errors.push(`sessions[${index}].mode must be "focus".`);
+        return;
+      }
+      if (
+        typeof item.startedAt !== 'number' ||
+        !Number.isFinite(item.startedAt) ||
+        item.startedAt <= 0
+      ) {
+        errors.push(`sessions[${index}].startedAt must be a positive timestamp.`);
+        return;
+      }
+      if (
+        typeof item.completedAt !== 'number' ||
+        !Number.isFinite(item.completedAt) ||
+        item.completedAt < item.startedAt
+      ) {
+        errors.push(`sessions[${index}].completedAt must be >= startedAt.`);
+        return;
+      }
+      if (typeof item.localDate !== 'string' || !isValidLocalDateKey(item.localDate)) {
+        errors.push(`sessions[${index}].localDate must be a valid YYYY-MM-DD date.`);
+        return;
+      }
+      if (
+        typeof item.durationMs !== 'number' ||
+        !Number.isFinite(item.durationMs) ||
+        item.durationMs <= 0
+      ) {
+        errors.push(`sessions[${index}].durationMs must be a positive number.`);
+        return;
+      }
+      if (typeof item.label !== 'string') {
+        errors.push(`sessions[${index}].label must be a string.`);
+        return;
+      }
+
+      if (seenIds.has(item.id)) {
+        duplicateIdsInFile += 1;
+        return;
+      }
+      seenIds.add(item.id);
+      sessions.push({
+        id: item.id,
+        mode: 'focus',
+        startedAt: item.startedAt,
+        completedAt: item.completedAt,
+        localDate: item.localDate,
+        durationMs: item.durationMs,
+        label: item.label.slice(0, 48),
+      });
+    });
+  }
+
+  if (errors.length > 0 || !settings) {
+    return { ok: false, errors: errors.slice(0, 12) };
+  }
+
+  return {
+    ok: true,
+    duplicateIdsInFile,
+    backup: {
+      app: 'focus-grid',
+      schemaVersion: 1,
+      exportedAt: parsed.exportedAt as string,
+      settings,
+      sessions,
+    },
+  };
+}
+
+export function summarizeMerge(
+  existingSessions: FocusSession[],
+  incomingSessions: FocusSession[]
+): { toAdd: FocusSession[]; skippedCount: number } {
+  const existingIds = new Set(existingSessions.map((s) => s.id));
+  const toAdd: FocusSession[] = [];
+  let skippedCount = 0;
+
+  for (const session of incomingSessions) {
+    if (existingIds.has(session.id)) {
+      skippedCount += 1;
+    } else {
+      existingIds.add(session.id);
+      toAdd.push(session);
+    }
+  }
+
+  return { toAdd, skippedCount };
+}

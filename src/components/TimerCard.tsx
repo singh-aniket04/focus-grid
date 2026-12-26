@@ -1,11 +1,13 @@
 import type { TimerMode, TimerState } from '../types';
 import { formatRemaining, getModeLabel } from '../lib/timer';
+import { PauseIcon, PlayIcon, ResetIcon, SkipIcon } from './Icons';
 
 interface TimerCardProps {
   state: TimerState;
   remainingMs: number;
   longBreakInterval: number;
   notice: string | null;
+  labelSuggestions: string[];
   onToggleStartPause: () => void;
   onReset: () => void;
   onSkip: () => void;
@@ -14,22 +16,28 @@ interface TimerCardProps {
 }
 
 const MODES: TimerMode[] = ['focus', 'shortBreak', 'longBreak'];
+const RING_SIZE = 248;
+const RING_STROKE = 8;
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function TimerCard({
   state,
   remainingMs,
   longBreakInterval,
   notice,
+  labelSuggestions,
   onToggleStartPause,
   onReset,
   onSkip,
   onSwitchMode,
   onLabelChange,
 }: TimerCardProps) {
-  const progress =
+  const ratio =
     state.durationMs > 0
-      ? Math.min(100, Math.max(0, ((state.durationMs - remainingMs) / state.durationMs) * 100))
+      ? Math.min(1, Math.max(0, (state.durationMs - remainingMs) / state.durationMs))
       : 0;
+  const strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio);
 
   const isRunning = state.status === 'running';
   const startLabel = isRunning ? 'Pause' : state.status === 'paused' ? 'Resume' : 'Start';
@@ -51,17 +59,62 @@ export function TimerCard({
         ))}
       </div>
 
-      <div
-        className="timer-display"
-        role="timer"
-        aria-live="off"
-        aria-label={`${getModeLabel(state.mode)} time remaining ${formatRemaining(remainingMs)}`}
-      >
-        {formatRemaining(remainingMs)}
-      </div>
+      <div className="ring-wrapper">
+        <svg
+          className="ring-svg"
+          width={RING_SIZE}
+          height={RING_SIZE}
+          viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+          aria-hidden="true"
+        >
+          <circle
+            className="ring-track"
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RING_RADIUS}
+            strokeWidth={RING_STROKE}
+          />
+          <circle
+            className={`ring-progress${state.mode !== 'focus' ? ' is-break' : ''}`}
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RING_RADIUS}
+            strokeWidth={RING_STROKE}
+            strokeDasharray={RING_CIRCUMFERENCE}
+            strokeDashoffset={strokeDashoffset}
+          />
+        </svg>
 
-      <div className="progress-track" aria-hidden="true">
-        <div className="progress-fill" style={{ width: `${progress}%` }} />
+        <div className="ring-center">
+          <div
+            className="timer-display"
+            role="timer"
+            aria-live="off"
+            aria-label={`${getModeLabel(state.mode)} time remaining ${formatRemaining(remainingMs)}`}
+          >
+            {formatRemaining(remainingMs)}
+          </div>
+          <div
+            className="cycle-dots"
+            aria-label={`${state.completedFocusInCycle} of ${longBreakInterval} focus sessions before long break`}
+          >
+            {dots.map((_, idx) => (
+              <span
+                key={idx}
+                className={`cycle-dot${idx < state.completedFocusInCycle ? ' filled' : ''}`}
+              />
+            ))}
+          </div>
+          <span className="ring-subtitle">
+            {state.status === 'running'
+              ? state.mode === 'focus'
+                ? 'In focus'
+                : 'On break'
+              : state.status === 'paused'
+                ? 'Paused'
+                : `${state.completedFocusInCycle}/${longBreakInterval} to long break`}
+          </span>
+        </div>
       </div>
 
       <div className="label-row">
@@ -72,22 +125,36 @@ export function TimerCard({
           id="session-label"
           type="text"
           className="label-input"
-          placeholder="Label (optional, e.g. Maths, Coding)"
+          list="focus-label-suggestions"
+          placeholder="What are you focusing on? (optional)"
           value={state.label}
           maxLength={48}
           onChange={(e) => onLabelChange(e.target.value)}
         />
+        {labelSuggestions.length > 0 && (
+          <datalist id="focus-label-suggestions">
+            {labelSuggestions.map((label) => (
+              <option key={label} value={label} />
+            ))}
+          </datalist>
+        )}
       </div>
 
       <div className="timer-controls">
         <button type="button" className="btn btn-primary" onClick={onToggleStartPause}>
-          {startLabel}
+          {isRunning ? <PauseIcon /> : <PlayIcon />}
+          <span>{startLabel}</span>
+          <kbd className="kbd kbd-on-accent">Space</kbd>
         </button>
         <button type="button" className="btn" onClick={onReset} disabled={state.status === 'idle'}>
-          Reset
+          <ResetIcon />
+          <span>Reset</span>
+          <kbd className="kbd">R</kbd>
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onSkip}>
-          Skip
+        <button type="button" className="btn" onClick={onSkip}>
+          <SkipIcon />
+          <span>Skip</span>
+          <kbd className="kbd">S</kbd>
         </button>
       </div>
 
@@ -96,23 +163,6 @@ export function TimerCard({
           {notice}
         </div>
       )}
-
-      <div className="timer-meta">
-        <div className="cycle-dots" aria-label={`${state.completedFocusInCycle} of ${longBreakInterval} focus sessions before long break`}>
-          {dots.map((_, idx) => (
-            <span
-              key={idx}
-              className={`cycle-dot${idx < state.completedFocusInCycle ? ' filled' : ''}`}
-            />
-          ))}
-          <span style={{ marginLeft: 4 }}>
-            {state.completedFocusInCycle}/{longBreakInterval} to long break
-          </span>
-        </div>
-        <span>
-          <kbd className="kbd">Space</kbd> start/pause · <kbd className="kbd">R</kbd> reset
-        </span>
-      </div>
     </section>
   );
 }

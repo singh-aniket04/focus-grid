@@ -11,11 +11,14 @@
   --text-dim: #6f6f6f;
 
   /* 5-level GitHub-style dark green palette */
-  --green-0: #1f2421;
+  --green-0: #1b2025;
   --green-1: #0e4429;
   --green-2: #006d32;
   --green-3: #26a641;
   --green-4: #39d353;
+
+  --cell-size: 12px;
+  --cell-gap: 3px;
 
   --accent: #39d353;
   --accent-strong: #26a641;

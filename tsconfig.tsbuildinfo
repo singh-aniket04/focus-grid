@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/__tests__/timer.test.ts","./src/components/header.tsx","./src/components/settingsmodal.tsx","./src/components/timercard.tsx","./src/hooks/usetimer.ts","./src/lib/notifications.ts","./src/lib/sound.ts","./src/lib/timer.ts","./src/workers/timerworker.ts"],"version":"5.9.3"}

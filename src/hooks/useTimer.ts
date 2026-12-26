@@ -197,7 +197,7 @@ export function useTimer({
     [commitState]
   );
 
-  // Keyboard shortcuts: Space = start/pause, R = reset
+  // Keyboard shortcuts: Space = start/pause, R = reset, S = skip
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -210,12 +210,15 @@ export function useTimer({
       } else if (event.key.toLowerCase() === 'r') {
         event.preventDefault();
         reset();
+      } else if (event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        skip();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleStartPause, reset]);
+  }, [toggleStartPause, reset, skip]);
 
   return {
     state,

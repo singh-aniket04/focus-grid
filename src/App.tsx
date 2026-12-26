@@ -1,27 +1,191 @@
-import { useState } from 'react';
-import type { Settings } from './types';
-import { DEFAULT_SETTINGS } from './lib/timer';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  CompletedSessionInfo,
+  FocusGridBackup,
+  FocusSession,
+  HeatmapRange,
+  Settings,
+  TimerState,
+} from './types';
+import { DEFAULT_SETTINGS, completeTimer, isExpired } from './lib/timer';
+import { toLocalDateKey } from './lib/dates';
+import {
+  aggregateDailyFocus,
+  buildHeatmapGrid,
+  calculateStreaks,
+  calculateThisWeekMinutes,
+  getAvailableYears,
+  getUniqueLabels,
+} from './lib/stats';
+import { createBackupPayload } from './lib/backup';
+import {
+  importBackupMerge,
+  importBackupReplace,
+  loadAppData,
+  recordCompletedFocusSession,
+  saveSettings,
+  saveTimerState,
+} from './db/database';
 import { useTimer } from './hooks/useTimer';
 import { Header } from './components/Header';
 import { TimerCard } from './components/TimerCard';
+import { StatsRow } from './components/StatsRow';
+import { Heatmap } from './components/Heatmap';
 import { SettingsModal } from './components/SettingsModal';
+import { BackupModal } from './components/BackupModal';
+import { Footer } from './components/Footer';
 
-export function App() {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+interface AppProps {
+  initialSettings: Settings;
+  initialTimerState: TimerState;
+  initialSessions: FocusSession[];
+  startupNotice: string | null;
+}
+
+function FocusGridWorkspace({
+  initialSettings,
+  initialTimerState,
+  initialSessions,
+  startupNotice,
+}: AppProps) {
+  const [settings, setSettings] = useState<Settings>(initialSettings);
+  const [sessions, setSessions] = useState<FocusSession[]>(initialSessions);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [heatmapRange, setHeatmapRange] = useState<HeatmapRange>('rolling');
+  const [toast, setToast] = useState<string | null>(startupNotice);
+  const [todayKey, setTodayKey] = useState(() => toLocalDateKey());
 
-  const timer = useTimer({ settings });
+  // Keep local date fresh if the app stays open past midnight
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const next = toLocalDateKey();
+      setTodayKey((prev) => (prev === next ? prev : next));
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Auto-dismiss transient toast messages
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  // "Offline Ready" badge shows only when an active service worker controls this page
+  const [offlineReady, setOfflineReady] = useState(
+    () => typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
+  );
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+    const onControllerChange = () => {
+      setOfflineReady(Boolean(navigator.serviceWorker.controller));
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    };
+  }, []);
+
+  const handleSessionComplete = useCallback((info: CompletedSessionInfo) => {
+    if (info.mode !== 'focus') return;
+    void recordCompletedFocusSession(info).then((saved) => {
+      if (saved) {
+        setSessions((prev) => [...prev, saved]);
+        setTodayKey(toLocalDateKey());
+      }
+    });
+  }, []);
+
+  const handleTimerStateChange = useCallback((next: TimerState) => {
+    void saveTimerState(next);
+  }, []);
+
+  const timer = useTimer({
+    settings,
+    initialState: initialTimerState,
+    onSessionComplete: handleSessionComplete,
+    onTimerStateChange: handleTimerStateChange,
+  });
+
+  const handleSaveSettings = useCallback((next: Settings) => {
+    setSettings(next);
+    void saveSettings(next);
+  }, []);
+
+  const handleExport = useCallback(() => {
+    const payload = createBackupPayload(settings, sessions);
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `focus-grid-backup-${toLocalDateKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setToast(`Exported ${payload.sessions.length} sessions.`);
+  }, [settings, sessions]);
+
+  const handleImportMerge = useCallback(async (backup: FocusGridBackup) => {
+    const result = await importBackupMerge(backup);
+    setSessions(result.sessions);
+    setToast(
+      `Merged ${result.added} new session${result.added === 1 ? '' : 's'} (${result.skipped} skipped).`
+    );
+  }, []);
+
+  const handleImportReplace = useCallback(async (backup: FocusGridBackup) => {
+    const result = await importBackupReplace(backup);
+    setSessions(result.sessions);
+    setSettings(result.settings);
+    setToast(
+      `Replaced local data with ${result.sessions.length} session${result.sessions.length === 1 ? '' : 's'}.`
+    );
+  }, []);
+
+  const dailyMap = useMemo(() => aggregateDailyFocus(sessions), [sessions]);
+  const { currentStreak, bestStreak } = useMemo(
+    () => calculateStreaks(dailyMap, todayKey),
+    [dailyMap, todayKey]
+  );
+  const thisWeekMinutes = useMemo(
+    () => calculateThisWeekMinutes(dailyMap, todayKey),
+    [dailyMap, todayKey]
+  );
+  const availableYears = useMemo(
+    () => getAvailableYears(sessions, todayKey),
+    [sessions, todayKey]
+  );
+  const heatmapData = useMemo(
+    () => buildHeatmapGrid(dailyMap, todayKey, heatmapRange),
+    [dailyMap, todayKey, heatmapRange]
+  );
+  const labelSuggestions = useMemo(() => getUniqueLabels(sessions), [sessions]);
 
   return (
     <div className="app-shell">
-      <Header onOpenSettings={() => setSettingsOpen(true)} />
+      <Header
+        offlineReady={offlineReady}
+        onExport={handleExport}
+        onOpenImport={() => setImportOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
-      <main style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {toast && (
+        <div className="toast-banner" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+
+      <main className="main-stack">
         <TimerCard
           state={timer.state}
           remainingMs={timer.remainingMs}
           longBreakInterval={settings.longBreakInterval}
           notice={timer.notice}
+          labelSuggestions={labelSuggestions}
           onToggleStartPause={timer.toggleStartPause}
           onReset={timer.reset}
           onSkip={timer.skip}
@@ -29,20 +193,117 @@ export function App() {
           onLabelChange={timer.updateLabel}
         />
 
-        <section className="card" aria-label="Progress">
-          <p className="placeholder-note">
-            Stats and 53-week heatmap coming next (Parts 2 &amp; 3).
-          </p>
-        </section>
+        <StatsRow
+          currentStreak={currentStreak}
+          bestStreak={bestStreak}
+          thisWeekMinutes={thisWeekMinutes}
+          totalSessions={sessions.length}
+        />
+
+        <Heatmap
+          data={heatmapData}
+          range={heatmapRange}
+          availableYears={availableYears}
+          onRangeChange={setHeatmapRange}
+        />
       </main>
+
+      <Footer />
 
       {settingsOpen && (
         <SettingsModal
           settings={settings}
-          onSave={setSettings}
+          onSave={handleSaveSettings}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {importOpen && (
+        <BackupModal
+          existingSessions={sessions}
+          onMerge={handleImportMerge}
+          onReplace={handleImportReplace}
+          onClose={() => setImportOpen(false)}
         />
       )}
     </div>
   );
+}
+
+export function App() {
+  const [loaded, setLoaded] = useState<AppProps | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrap() {
+      try {
+        const data = await loadAppData();
+        let nextTimer = data.timerState;
+        let nextSessions = data.sessions;
+        let startupNotice: string | null = null;
+
+        // If a running timer expired while the tab/app was closed, record it once under its endAt date.
+        const now = Date.now();
+        if (isExpired(nextTimer, now)) {
+          const { nextState, completed } = completeTimer(nextTimer, data.settings, now);
+          nextTimer = nextState;
+          await saveTimerState(nextTimer);
+          if (completed.mode === 'focus') {
+            const saved = await recordCompletedFocusSession(completed);
+            if (saved) {
+              nextSessions = [...nextSessions, saved];
+              startupNotice = `Completed focus session saved from while you were away (${saved.localDate}).`;
+            }
+          } else {
+            startupNotice = 'Your break finished while you were away.';
+          }
+        }
+
+        if (!cancelled) {
+          setLoaded({
+            initialSettings: data.settings ?? DEFAULT_SETTINGS,
+            initialTimerState: nextTimer,
+            initialSessions: nextSessions,
+            startupNotice,
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load local database.');
+        }
+      }
+    }
+
+    void bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (error) {
+    return (
+      <div className="app-shell">
+        <div className="card">
+          <h1 className="brand-title">Focus Grid</h1>
+          <p className="modal-copy" style={{ marginTop: 8 }}>
+            Could not open local storage (IndexedDB): {error}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!loaded) {
+    return (
+      <div className="app-shell">
+        <div className="card">
+          <p className="placeholder-note">Loading local data…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return <FocusGridWorkspace {...loaded} />;
 }
