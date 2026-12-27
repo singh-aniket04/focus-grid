@@ -3,6 +3,8 @@ import { DownloadIcon, LogoIcon, OfflineDotIcon, SettingsIcon, UploadIcon } from
 
 interface HeaderProps {
   offlineReady: boolean;
+  needsBackupReconnect: boolean;
+  onReconnectBackup: () => void;
   onExport: () => void;
   onOpenImport: () => void;
   onOpenSettings: () => void;
@@ -10,6 +12,8 @@ interface HeaderProps {
 
 export const Header = memo(function Header({
   offlineReady,
+  needsBackupReconnect,
+  onReconnectBackup,
   onExport,
   onOpenImport,
   onOpenSettings,
@@ -27,6 +31,15 @@ export const Header = memo(function Header({
         )}
       </div>
       <div className="header-actions">
+        {needsBackupReconnect && (
+          <button
+            type="button"
+            className="btn btn-sm btn-reconnect"
+            onClick={onReconnectBackup}
+          >
+            Reconnect backup
+          </button>
+        )}
         <button type="button" className="btn btn-sm" onClick={onExport}>
           <DownloadIcon />
           <span>Export</span>

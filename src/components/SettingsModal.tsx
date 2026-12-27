@@ -6,13 +6,14 @@ import { formatBytes } from '../lib/music';
 import { sanitizeQuoteText } from '../lib/quotes';
 import { TrashIcon } from './Icons';
 
-type SettingsTab = 'timer' | 'sound' | 'look' | 'goals';
+type SettingsTab = 'timer' | 'sound' | 'look' | 'goals' | 'backup';
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'timer', label: 'Timer' },
   { id: 'sound', label: 'Sound' },
   { id: 'look', label: 'Look' },
   { id: 'goals', label: 'Goals' },
+  { id: 'backup', label: 'Backup' },
 ];
 
 const THEME_OPTIONS: { id: BackgroundTheme; label: string }[] = [
@@ -22,11 +23,26 @@ const THEME_OPTIONS: { id: BackgroundTheme; label: string }[] = [
   { id: 'spring-autumn-river', label: 'Spring & Autumn River' },
 ];
 
+interface AutoBackupModalProps {
+  supported: boolean;
+  folderName: string | null;
+  lastBackupAt: number | null;
+  lastManualExportAt: number | null;
+  needsReconnect: boolean;
+  statusMessage: string | null;
+  busy: boolean;
+  onChooseFolder: () => void;
+  onReconnect: () => void;
+  onDisconnect: () => void;
+  onManualExport: () => void;
+}
+
 interface SettingsModalProps {
   settings: Settings;
   tracks: MusicTrackMeta[];
   quotes: Quote[];
   wallpaperName: string | null;
+  autoBackup: AutoBackupModalProps;
   onAddMusic: (files: FileList | File[]) => Promise<void>;
   onRemoveMusic: (id: string) => Promise<void>;
   onUploadWallpaper: (file: File) => Promise<void>;
@@ -34,6 +50,17 @@ interface SettingsModalProps {
   onSaveQuotes: (quotes: Quote[]) => void;
   onSave: (next: Settings) => void;
   onClose: () => void;
+}
+
+function formatBackupTime(ts: number | null): string {
+  if (!ts) return 'Never';
+  return new Date(ts).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 function clampInt(value: string, min: number, max: number, fallback: number): number {
@@ -54,6 +81,7 @@ export function SettingsModal({
   tracks,
   quotes,
   wallpaperName,
+  autoBackup,
   onAddMusic,
   onRemoveMusic,
   onUploadWallpaper,
@@ -693,6 +721,106 @@ export function SettingsModal({
                   </ul>
                 </div>
               </>
+            )}
+
+            {activeTab === 'backup' && (
+              <div className="backup-panel">
+                {autoBackup.supported ? (
+                  <>
+                    <div className="toggle-row" style={{ borderTop: 0, paddingTop: 0 }}>
+                      <div className="toggle-label">
+                        <span>Auto-backup folder</span>
+                        <small>
+                          {autoBackup.folderName
+                            ? `Selected: ${autoBackup.folderName}`
+                            : 'Writes focus-grid-backup-latest.json + 7 daily copies'}
+                        </small>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {autoBackup.folderName && (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            disabled={autoBackup.busy}
+                            onClick={autoBackup.onDisconnect}
+                          >
+                            Disconnect
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={autoBackup.busy}
+                          onClick={autoBackup.onChooseFolder}
+                        >
+                          {autoBackup.folderName ? 'Change folder' : 'Choose folder'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="import-summary">
+                      <div className="summary-row">
+                        <span>Last auto backup</span>
+                        <strong>{formatBackupTime(autoBackup.lastBackupAt)}</strong>
+                      </div>
+                      <div className="summary-row">
+                        <span>Last manual export</span>
+                        <strong>{formatBackupTime(autoBackup.lastManualExportAt)}</strong>
+                      </div>
+                      <div className="summary-row">
+                        <span>Status</span>
+                        <strong className={autoBackup.needsReconnect ? 'text-warn' : 'text-accent'}>
+                          {!autoBackup.folderName
+                            ? 'No folder selected'
+                            : autoBackup.needsReconnect
+                              ? 'Permission needed'
+                              : 'Connected'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {autoBackup.needsReconnect && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        style={{ alignSelf: 'flex-start' }}
+                        disabled={autoBackup.busy}
+                        onClick={autoBackup.onReconnect}
+                      >
+                        Reconnect backup
+                      </button>
+                    )}
+
+                    {autoBackup.statusMessage && (
+                      <p className="field-hint">{autoBackup.statusMessage}</p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="modal-copy">
+                      Automatic folder backup uses the File System Access API, which is not
+                      available in this browser. Use manual Export instead — you&apos;ll get a
+                      weekly reminder.
+                    </p>
+                    <div className="import-summary">
+                      <div className="summary-row">
+                        <span>Last manual export</span>
+                        <strong>{formatBackupTime(autoBackup.lastManualExportAt)}</strong>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="toggle-row">
+                  <div className="toggle-label">
+                    <span>Manual JSON backup</span>
+                    <small>Includes sessions, quotes, and settings (no music/wallpapers)</small>
+                  </div>
+                  <button type="button" className="btn btn-sm" onClick={autoBackup.onManualExport}>
+                    Export now
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 

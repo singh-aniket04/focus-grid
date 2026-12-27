@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CompletedSessionInfo,
   FocusGridBackup,
@@ -42,6 +42,7 @@ import {
   saveWallpaperFile,
 } from './db/database';
 import { useMusic } from './hooks/useMusic';
+import { useAutoBackup } from './hooks/useAutoBackup';
 import { Header } from './components/Header';
 import { TimerSection } from './components/TimerSection';
 import { StatsRow } from './components/StatsRow';
@@ -90,6 +91,26 @@ function FocusGridWorkspace({
     mode: initialTimerState.mode,
     status: initialTimerState.status,
   });
+
+  const latestRef = useRef({ settings, sessions, quotes });
+  latestRef.current = { settings, sessions, quotes };
+
+  const autoBackup = useAutoBackup({ sessionCount: sessions.length });
+  const triggerAutoBackupRef = useRef(autoBackup.triggerAutoBackup);
+  triggerAutoBackupRef.current = autoBackup.triggerAutoBackup;
+
+  const scheduleAutoBackup = useCallback(
+    (overrides?: { settings?: Settings; sessions?: FocusSession[]; quotes?: Quote[] }) => {
+      const curr = latestRef.current;
+      const payload = createBackupPayload(
+        overrides?.settings ?? curr.settings,
+        overrides?.sessions ?? curr.sessions,
+        overrides?.quotes ?? curr.quotes
+      );
+      triggerAutoBackupRef.current(payload);
+    },
+    []
+  );
 
   // Manage custom wallpaper object URL; release it immediately when switching away from custom theme
   useEffect(() => {
@@ -192,11 +213,14 @@ function FocusGridWorkspace({
     if (info.mode !== 'focus') return;
     void recordCompletedFocusSession(info).then((saved) => {
       if (saved) {
-        setSessions((prev) => [...prev, saved]);
+        const nextSessions = [...latestRef.current.sessions, saved];
+        latestRef.current = { ...latestRef.current, sessions: nextSessions };
+        setSessions(nextSessions);
         setTodayKey(toLocalDateKey());
+        scheduleAutoBackup({ sessions: nextSessions });
       }
     });
-  }, []);
+  }, [scheduleAutoBackup]);
 
   const handleTimerStateChange = useCallback((next: TimerState) => {
     void saveTimerState(next);
@@ -214,25 +238,31 @@ function FocusGridWorkspace({
   const handleCloseImport = useCallback(() => setImportOpen(false), []);
 
   const handleSaveSettings = useCallback((next: Settings) => {
+    latestRef.current = { ...latestRef.current, settings: next };
     setSettings(next);
     void saveSettings(next);
-  }, []);
+    scheduleAutoBackup({ settings: next });
+  }, [scheduleAutoBackup]);
 
   const handleVolumeChange = useCallback((musicVolume: number) => {
     setSettings((prev) => {
       const next = { ...prev, musicVolume };
+      latestRef.current = { ...latestRef.current, settings: next };
       void saveSettings(next);
+      scheduleAutoBackup({ settings: next });
       return next;
     });
-  }, []);
+  }, [scheduleAutoBackup]);
 
   const handleLoopModeChange = useCallback((musicLoopMode: Settings['musicLoopMode']) => {
     setSettings((prev) => {
       const next = { ...prev, musicLoopMode };
+      latestRef.current = { ...latestRef.current, settings: next };
       void saveSettings(next);
+      scheduleAutoBackup({ settings: next });
       return next;
     });
-  }, []);
+  }, [scheduleAutoBackup]);
 
   const music = useMusic({
     timerMode: playbackSignal.mode,
@@ -244,9 +274,11 @@ function FocusGridWorkspace({
   });
 
   const handleSaveQuotes = useCallback((nextQuotes: Quote[]) => {
+    latestRef.current = { ...latestRef.current, quotes: nextQuotes };
     setQuotes(nextQuotes);
     void saveQuotes(nextQuotes);
-  }, []);
+    scheduleAutoBackup({ quotes: nextQuotes });
+  }, [scheduleAutoBackup]);
 
   const handleUploadWallpaper = useCallback(async (file: File) => {
     const saved = await saveWallpaperFile(file);
@@ -259,7 +291,8 @@ function FocusGridWorkspace({
   }, []);
 
   const handleExport = useCallback(() => {
-    const payload = createBackupPayload(settings, sessions, quotes);
+    const curr = latestRef.current;
+    const payload = createBackupPayload(curr.settings, curr.sessions, curr.quotes);
     const json = JSON.stringify(payload, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -270,8 +303,19 @@ function FocusGridWorkspace({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setToast(`Exported ${payload.sessions.length} sessions and ${quotes.length} quotes.`);
-  }, [settings, sessions, quotes]);
+    autoBackup.recordManualExport();
+    setToast(`Exported ${payload.sessions.length} sessions and ${curr.quotes.length} quotes.`);
+  }, [autoBackup.recordManualExport]);
+
+  const handleChooseBackupFolder = useCallback(() => {
+    const curr = latestRef.current;
+    void autoBackup.chooseFolder(createBackupPayload(curr.settings, curr.sessions, curr.quotes));
+  }, [autoBackup.chooseFolder]);
+
+  const handleReconnectBackup = useCallback(() => {
+    const curr = latestRef.current;
+    void autoBackup.reconnect(createBackupPayload(curr.settings, curr.sessions, curr.quotes));
+  }, [autoBackup.reconnect]);
 
   const handleImportMerge = useCallback(async (backup: FocusGridBackup) => {
     const result = await importBackupMerge(backup);
@@ -331,6 +375,8 @@ function FocusGridWorkspace({
       <div className="app-shell">
         <Header
           offlineReady={offlineReady}
+          needsBackupReconnect={autoBackup.needsReconnect}
+          onReconnectBackup={handleReconnectBackup}
           onExport={handleExport}
           onOpenImport={handleOpenImport}
           onOpenSettings={handleOpenSettings}
@@ -339,6 +385,18 @@ function FocusGridWorkspace({
         {toast && (
           <div className="toast-banner" role="status" aria-live="polite">
             {toast}
+          </div>
+        )}
+
+        {autoBackup.showWeeklyReminder && (
+          <div className="reminder-banner" role="status" aria-live="polite">
+            <span>Weekly reminder: export a backup of your Focus Grid data.</span>
+            <button type="button" className="btn btn-primary btn-sm" style={{ minWidth: 0 }} onClick={handleExport}>
+              Export
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={autoBackup.dismissReminder}>
+              Later
+            </button>
           </div>
         )}
 
@@ -403,6 +461,19 @@ function FocusGridWorkspace({
               tracks={music.tracks}
               quotes={quotes}
               wallpaperName={wallpaper?.name ?? null}
+              autoBackup={{
+                supported: autoBackup.supported,
+                folderName: autoBackup.folderName,
+                lastBackupAt: autoBackup.lastBackupAt,
+                lastManualExportAt: autoBackup.lastManualExportAt,
+                needsReconnect: autoBackup.needsReconnect,
+                statusMessage: autoBackup.statusMessage,
+                busy: autoBackup.busy,
+                onChooseFolder: handleChooseBackupFolder,
+                onReconnect: handleReconnectBackup,
+                onDisconnect: autoBackup.disconnectFolder,
+                onManualExport: handleExport,
+              }}
               onAddMusic={music.addFiles}
               onRemoveMusic={music.removeTrack}
               onUploadWallpaper={handleUploadWallpaper}

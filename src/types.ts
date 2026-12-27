@@ -20,6 +20,16 @@ export interface WallpaperRecord {
   blob: Blob;
 }
 
+export interface BackupConfigRecord {
+  id: 'primary';
+  folderName: string | null;
+  handle: FileSystemDirectoryHandle | null;
+  lastBackupAt: number | null;
+  lastBackupDateKey: string | null;
+  lastManualExportAt: number | null;
+  lastReminderDismissedAt: number | null;
+}
+
 export interface Settings {
   focusMinutes: number;
   shortBreakMinutes: number;

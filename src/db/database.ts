@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
+  BackupConfigRecord,
   CompletedSessionInfo,
   FocusGridBackup,
   FocusSession,
@@ -25,6 +26,7 @@ class FocusGridDatabase extends Dexie {
   musicTracks!: Table<MusicTrack, string>;
   quotes!: Table<Quote, string>;
   wallpapers!: Table<WallpaperRecord, 'active'>;
+  backupConfig!: Table<BackupConfigRecord, 'primary'>;
 
   constructor() {
     super('focus-grid-db');
@@ -46,6 +48,15 @@ class FocusGridDatabase extends Dexie {
       musicTracks: 'id, addedAt, name',
       quotes: 'id',
       wallpapers: 'id',
+    });
+    this.version(4).stores({
+      sessions: 'id, localDate, completedAt, mode',
+      settings: 'id',
+      timerState: 'id',
+      musicTracks: 'id, addedAt, name',
+      quotes: 'id',
+      wallpapers: 'id',
+      backupConfig: 'id',
     });
   }
 }
@@ -253,4 +264,23 @@ export async function addMusicFiles(files: FileList | File[]): Promise<MusicTrac
 
 export async function removeMusicTrack(id: string): Promise<void> {
   await db.musicTracks.delete(id);
+}
+
+export const EMPTY_BACKUP_CONFIG: BackupConfigRecord = {
+  id: 'primary',
+  folderName: null,
+  handle: null,
+  lastBackupAt: null,
+  lastBackupDateKey: null,
+  lastManualExportAt: null,
+  lastReminderDismissedAt: null,
+};
+
+export async function loadBackupConfig(): Promise<BackupConfigRecord> {
+  const row = await db.backupConfig.get('primary');
+  return row ? { ...EMPTY_BACKUP_CONFIG, ...row } : { ...EMPTY_BACKUP_CONFIG };
+}
+
+export async function saveBackupConfig(config: BackupConfigRecord): Promise<void> {
+  await db.backupConfig.put({ ...config, id: 'primary' });
 }
