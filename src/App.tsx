@@ -187,27 +187,6 @@ function FocusGridWorkspace({
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  // "Offline Ready" badge shows only when an active service worker controls this page
-  // or Workbox confirms all assets are precached for offline use.
-  const [offlineReady, setOfflineReady] = useState(
-    () => typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
-  );
-  useEffect(() => {
-    const onOfflineReady = () => setOfflineReady(true);
-    window.addEventListener('focus-grid:offline-ready', onOfflineReady);
-
-    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
-    const onControllerChange = () => {
-      setOfflineReady(Boolean(sw?.controller));
-    };
-    sw?.addEventListener('controllerchange', onControllerChange);
-
-    return () => {
-      window.removeEventListener('focus-grid:offline-ready', onOfflineReady);
-      sw?.removeEventListener('controllerchange', onControllerChange);
-    };
-  }, []);
-
   const handleSessionComplete = useCallback((info: CompletedSessionInfo) => {
     setQuoteSeed((prev) => prev + 1);
     if (info.mode !== 'focus') return;
@@ -374,7 +353,6 @@ function FocusGridWorkspace({
 
       <div className="app-shell">
         <Header
-          offlineReady={offlineReady}
           needsBackupReconnect={autoBackup.needsReconnect}
           onReconnectBackup={handleReconnectBackup}
           onExport={handleExport}

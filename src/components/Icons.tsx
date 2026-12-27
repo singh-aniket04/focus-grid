@@ -112,14 +112,6 @@ export function CheckSquareIcon() {
   );
 }
 
-export function OfflineDotIcon() {
-  return (
-    <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
-      <circle cx="4" cy="4" r="4" style={{ fill: 'var(--accent)' }} />
-    </svg>
-  );
-}
-
 export function MusicNoteIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

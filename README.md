@@ -9,7 +9,7 @@ A private, offline-first Pomodoro timer with a GitHub-style 53-week focus heatma
 - **Focus music:** Add local MP3/audio files stored as Blobs in IndexedDB. Plays during running focus sessions, pauses on pause and breaks with smooth fade-in/out, and supports single-track or playlist looping.
 - **Progress & heatmap:** 53-week scaling GitHub-style heatmap (with year dropdown, aligned month/weekday labels, tooltips, and legend), current/best streak, weekly focus time, and total sessions — all calculated using your local date and counting completed focus sessions only.
 - **Themes & widgets:** Four built-in CSS/SVG backgrounds (**Dark**, **Crimson Moon**, **Grey Fog**, **Spring & Autumn River**), custom wallpaper upload with dim/blur sliders, optional **Match accent to wallpaper** color extraction, and toggleable Goal Ring, 7-Day Chart, and editable Quotes widgets.
-- **Offline PWA:** Installable as a standalone app with precached assets and an **Offline Ready** indicator.
+- **Offline PWA:** Installable as a standalone app with precached assets that works offline.
 
 ## Run Locally
 
@@ -29,8 +29,7 @@ Both `dev` and `preview` use fixed port `5173` (`strictPort: true`) so your Inde
 
 1. Run `npm run build` followed by `npm run preview`.
 2. Open `http://localhost:5173` in Chrome, Edge, or Safari.
-3. Wait for the **Offline Ready** badge next to the title.
-4. Use your browser's **Install** icon in the address bar (or **Share → Add to Home Screen** on iOS / **Menu → Install app** on Android).
+3. Use your browser's **Install** icon in the address bar (or **Share → Add to Home Screen** on iOS / **Menu → Install app** on Android).
 
 > Service workers run on the production build (`npm run preview` or static HTTPS hosting), not during `npm run dev`.
 

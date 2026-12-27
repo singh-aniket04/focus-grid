@@ -6,12 +6,7 @@ import './styles/global.css';
 import './styles/components.css';
 import { App } from './App';
 
-registerSW({
-  immediate: true,
-  onOfflineReady() {
-    window.dispatchEvent(new CustomEvent('focus-grid:offline-ready'));
-  },
-});
+registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

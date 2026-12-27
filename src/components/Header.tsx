@@ -1,8 +1,7 @@
 import { memo } from 'react';
-import { DownloadIcon, LogoIcon, OfflineDotIcon, SettingsIcon, UploadIcon } from './Icons';
+import { DownloadIcon, LogoIcon, SettingsIcon, UploadIcon } from './Icons';
 
 interface HeaderProps {
-  offlineReady: boolean;
   needsBackupReconnect: boolean;
   onReconnectBackup: () => void;
   onExport: () => void;
@@ -11,7 +10,6 @@ interface HeaderProps {
 }
 
 export const Header = memo(function Header({
-  offlineReady,
   needsBackupReconnect,
   onReconnectBackup,
   onExport,
@@ -23,12 +21,6 @@ export const Header = memo(function Header({
       <div className="brand">
         <LogoIcon />
         <h1 className="brand-title">Focus Grid</h1>
-        {offlineReady && (
-          <span className="offline-badge" role="status">
-            <OfflineDotIcon />
-            Offline Ready
-          </span>
-        )}
       </div>
       <div className="header-actions">
         {needsBackupReconnect && (
