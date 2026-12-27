@@ -408,7 +408,7 @@ export function SettingsModal({
                 <div className="toggle-row">
                   <div className="toggle-label">
                     <span>Focus music</span>
-                    <small>Stored locally in IndexedDB (never uploaded or committed)</small>
+                    <small>Stored locally in your browser</small>
                   </div>
                   <label className="btn btn-sm" style={{ cursor: addingMusic ? 'wait' : 'pointer' }}>
                     {addingMusic ? 'Adding…' : 'Add music'}
