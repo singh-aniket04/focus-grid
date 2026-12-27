@@ -1,5 +1,7 @@
 # Focus Grid
 
+Live site: https://focus-grid-puce.vercel.app/
+
 A private, offline-first Pomodoro timer with a GitHub-style 53-week focus heatmap. No backend, accounts, analytics, ads, CDNs, or external fonts — everything stays in your browser.
 
 ## Features

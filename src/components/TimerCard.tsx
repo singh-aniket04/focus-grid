@@ -1,7 +1,21 @@
 import type { ReactNode } from 'react';
 import type { TimerMode, TimerState } from '../types';
 import { formatRemaining, getModeLabel } from '../lib/timer';
-import { PauseIcon, PlayIcon, ResetIcon, SkipIcon } from './Icons';
+import {
+  CalendarLinkIcon,
+  GeminiLinkIcon,
+  KeepLinkIcon,
+  PauseIcon,
+  PlayIcon,
+  ResetIcon,
+  SkipIcon,
+} from './Icons';
+
+const QUICK_LINKS = [
+  { href: 'https://gemini.google.com/', label: 'Open Gemini', Icon: GeminiLinkIcon },
+  { href: 'https://calendar.google.com/calendar/', label: 'Open Google Calendar', Icon: CalendarLinkIcon },
+  { href: 'https://keep.google.com/', label: 'Open Google Keep', Icon: KeepLinkIcon },
+];
 
 interface TimerCardProps {
   state: TimerState;
@@ -166,6 +180,22 @@ export function TimerCard({
       )}
 
       {musicBar}
+
+      <nav className="quick-links" aria-label="Quick links">
+        {QUICK_LINKS.map(({ href, label, Icon }) => (
+          <a
+            key={href}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="quick-link-btn"
+            aria-label={label}
+            title={label}
+          >
+            <Icon />
+          </a>
+        ))}
+      </nav>
     </section>
   );
 }

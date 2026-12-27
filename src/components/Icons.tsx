@@ -182,3 +182,34 @@ export function TrashIcon() {
     </svg>
   );
 }
+
+export function GeminiLinkIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2.5C12.9 7.8 16.2 11.1 21.5 12C16.2 12.9 12.9 16.2 12 21.5C11.1 16.2 7.8 12.9 2.5 12C7.8 11.1 11.1 7.8 12 2.5Z" />
+    </svg>
+  );
+}
+
+export function CalendarLinkIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4.5" width="18" height="16.5" rx="3" />
+      <path d="M8 2.5v4" />
+      <path d="M16 2.5v4" />
+      <path d="M3 9.5h18" />
+      <rect x="7.5" y="13" width="3" height="2.5" rx="0.5" fill="currentColor" stroke="none" />
+      <rect x="13.5" y="13" width="3" height="2.5" rx="0.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function KeepLinkIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 18h6" />
+      <path d="M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.2 1.2 2h4.8c.1-.8.5-1.5 1.2-2A6 6 0 0 0 12 3Z" />
+    </svg>
+  );
+}
